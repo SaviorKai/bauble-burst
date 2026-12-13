@@ -751,5 +751,100 @@ body:not(.wide) .hud{display:flex;align-items:center;gap:10px;width:100%;height:
 @keyframes starIn{from{opacity:0;transform:scale(2.4) rotate(-40deg)}}
 @keyframes float{50%{transform:translateY(-6px)}}
 @keyframes knock{0%,80%,100%{transform:rotateY(0)}85%{transform:rotateY(-14deg)}90%{transform:rotateY(-4deg)}95%{transform:rotateY(-12deg)}}
+/* ---------- the bauble maker ---------- */
+.maker{position:relative;width:min(460px,100%);padding:14px 16px 16px}
+.mk-stage{display:flex;flex-direction:column;align-items:center;justify-content:center}
+.mk-b{width:132px;aspect-ratio:100/125;transform-origin:50% 0;animation:owSway 5s ease-in-out infinite}
+.mk-b svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 12px 14px rgba(0,0,0,.45))}
+.mk-b.pop svg{animation:mkPop .5s cubic-bezier(.2,1.7,.4,1)}
+@keyframes mkPop{0%{transform:scale(.88) rotate(-5deg)}55%{transform:scale(1.06) rotate(3deg)}100%{transform:none}}
+.mk-name{min-height:48px;margin-top:4px;text-align:center}
+.mk-name>b{display:block;font-size:18px;line-height:1.2;color:#ffe9b0}
+.rare{display:inline-block;font-size:13px;font-weight:700;color:var(--rc);white-space:nowrap}
+.rare i{display:inline-block;width:8px;height:8px;margin:0 7px 1px 2px;border-radius:1.5px;background:var(--rc);transform:rotate(45deg)}
+.maker .shop-head{justify-content:space-between;flex-wrap:nowrap}
+.maker h2{font-size:24px;margin:0}
+.mk-tabs{display:flex;margin:10px 0 8px;padding:3px;border-radius:999px;background:rgba(255,255,255,.08)}
+.mk-tabs button{position:relative;flex:1;min-width:0;min-height:40px;padding:4px 2px;border:0;border-radius:999px;background:none;color:var(--muted);font:inherit;font-weight:700;font-size:14px;cursor:pointer;transition:background .25s,color .25s}
+.mk-tabs button.on{background:linear-gradient(180deg,#ffe08a,#f3b630);color:#3a2200}
+.mk-tabs button:not(.on):hover{color:#fff}
+.mk-tabs button:focus-visible,.mk-o:focus-visible,.mk-quick button:focus-visible{outline:3px solid var(--accent2);outline-offset:2px}
+.mk-tabs i{position:absolute;top:5px;right:6px;width:8px;height:8px;border-radius:50%;background:#ff5a78}
+.mk-grid{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:min-content;gap:7px;height:clamp(212px,100svh - 452px,352px);overflow:hidden auto;overscroll-behavior:contain;padding:3px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.22) transparent}
+.mk-o{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0;padding:6px 2px 7px;border-radius:14px;border:2px solid rgba(255,255,255,.08);border-bottom-color:var(--rc);background:rgba(255,255,255,.06);color:inherit;font:inherit;cursor:pointer;transition:transform .25s cubic-bezier(.3,1.5,.5,1),border-color .2s,background .2s}
+.mk-o>svg{width:auto;height:62px;overflow:visible}
+.mk-o b{margin-top:5px;font-size:12px;line-height:1.2;white-space:nowrap}
+.mk-o:hover{transform:translateY(-2px);background:rgba(255,255,255,.12)}
+.mk-o:active{transform:scale(.95)}
+.mk-o.on{border-color:#ffd166;background:rgba(255,209,102,.16)}
+.mk-o.locked:not(.on)>svg{opacity:.6}
+.mk-lock{display:flex;align-items:center;justify-content:center;gap:3px;height:18px;margin-top:1px;color:#ffe08a;font-size:12px;font-weight:700;white-space:nowrap}.mk-lock.own{color:var(--rc);font-weight:500}
+.mk-lock svg{width:13px;height:13px}
+.mk-act{display:flex;flex-direction:column;justify-content:center;min-height:100px;margin-top:8px}
+.mk-act .row{flex-wrap:nowrap}.mk-act .iconbtn{width:52px;height:52px;font-size:24px}
+.mk-act .linkbtn{margin:6px auto 0;min-height:30px}
+.mk-need{display:flex;align-items:center;gap:10px;padding:8px 10px 8px 14px;border-radius:16px;background:rgba(0,0,0,.28);box-shadow:inset 0 0 0 1.5px rgba(255,209,102,.25);text-align:left}
+.mk-need>span{flex:1;min-width:0}.mk-need small{display:block;font-size:13px;color:var(--muted)}
+.mk-need .btn{flex:none;min-height:44px;padding:6px 16px}.mk-need .btn .coin-ic{width:20px;height:20px}
+.mk-need.nope{animation:nope .4s}
+/* the message */
+.mk-form{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;text-align:left}
+.mk-form .wide{grid-column:1/-1}
+.mk-form label>span{display:flex;justify-content:space-between;margin-bottom:4px;font-size:13px;font-weight:600;color:var(--muted)}
+.mk-form i{font-style:normal;color:#ffd166}
+.mk-form input,.mk-form textarea,.mk-url{display:block;width:100%;box-sizing:border-box;padding:10px 12px;border-radius:14px;border:2px solid rgba(255,255,255,.25);background:rgba(0,0,0,.3);color:#fff;font:inherit;font-size:17px;font-weight:500;outline:none;resize:none;-webkit-user-select:text;user-select:text;transition:border-color .2s,box-shadow .2s}
+.mk-form input:focus,.mk-form textarea:focus,.mk-url:focus{border-color:#ffd166;box-shadow:var(--gold-glow)}
+.mk-form ::placeholder{color:rgba(255,255,255,.4)}
+.mk-quick{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin:10px 0 14px}
+.mk-quick button{min-height:36px;padding:4px 13px;border-radius:999px;border:1.5px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:inherit;font:inherit;font-size:14px;cursor:pointer}
+.mk-quick button:hover{border-color:#ffd166}
+.mk-sub{justify-content:center;flex-wrap:wrap;gap:0 22px}
+.maker.sent{padding:20px 18px}.maker.sent h2{font-size:30px;margin:8px 0 4px}
+.mk-b.fly svg{animation:mkFly 1s cubic-bezier(.2,1.3,.4,1)}
+@keyframes mkFly{0%{transform:translateY(70px) scale(.5);opacity:0}100%{transform:none;opacity:1}}
+.mk-url{margin-bottom:14px;font-size:14px;color:#cfe0ff;text-overflow:ellipsis}
+@media (min-width:980px){
+  .maker:not(.sent){display:grid;grid-template-columns:300px 1fr;gap:26px;width:min(900px,100%);padding:26px}
+  .maker:not(.sent) .mk-stage{border-radius:20px;background:radial-gradient(circle at 50% 42%,rgba(255,217,138,.16),transparent 65%),rgba(0,0,0,.22)}
+  .mk-b{width:216px}.maker h2{font-size:28px}
+  .mk-side{display:flex;flex-direction:column;min-height:min(560px,100svh - 90px)}
+  .mk-grid{grid-template-columns:repeat(6,1fr);flex:1 1 1px;height:auto;min-height:200px}.mk-o>svg{height:80px}
+  .maker.msg .mk-side{justify-content:center}
+}
+@media (max-width:979px){.maker .shop-head h2{display:none}.maker.msg h2{margin-top:10px}.maker .wallet{position:absolute;top:14px;left:14px}}
+@media (max-height:700px) and (max-width:979px){.mk-b{width:96px}}
+/* opening one from a friend */
+.gift-in{position:relative}
+.gi-to{margin:0;font-weight:700;font-size:17px;color:#ffd166}
+.gift-in .gift-big{margin:22px auto 12px;width:190px;height:190px}
+.gi-tap{margin:0!important}
+.gi-stage{position:relative;display:grid;place-items:center;height:250px}
+.gi-stage .mk-b{width:180px;animation:giDrop .9s cubic-bezier(.2,1.5,.4,1) both,owSway 5s .9s ease-in-out infinite}
+@keyframes giDrop{0%{transform:translateY(60px) scale(.3) rotate(-16deg);opacity:0}100%{transform:none;opacity:1}}
+.gi-rays{position:absolute;width:330px;height:330px;border-radius:50%;background:repeating-conic-gradient(rgba(255,217,138,.2) 0 12deg,transparent 12deg 30deg);-webkit-mask:radial-gradient(circle,#000 20%,transparent 68%);mask:radial-gradient(circle,#000 20%,transparent 68%);animation:giSpin 40s linear infinite;pointer-events:none}
+@keyframes giSpin{to{transform:rotate(1turn)}}
+.gift-in.got{overflow:hidden}
+.gi-msg{margin:10px 0 18px;padding:14px 16px;border-radius:18px;background:#fff7e6;color:#4a2410;font-size:19px;font-weight:500;line-height:1.35;overflow-wrap:anywhere;box-shadow:0 8px 20px rgba(0,0,0,.3);animation:popin .5s .45s both}
+.gi-msg cite{display:block;margin-top:6px;font-style:normal;font-size:15px;font-weight:700;color:#b3122e}
+/* on the tree, and after a win */
+.orn.friend{width:15%}
+.cap-msg{display:block;color:#cfe0ff;font-size:14px;overflow-wrap:anywhere}
+.send-b{width:100%;justify-content:flex-start;gap:12px;margin:8px 0;padding:8px 14px;text-align:left}
+.send-b svg{flex:none;width:40px;height:40px}.send-b b{display:block;line-height:1.2}.send-b small{display:block;font-size:13px;font-weight:500;color:var(--muted)}
+@media (min-width:980px){
+  .hub .mytree{display:grid;grid-template-columns:auto 1fr;grid-template-rows:minmax(min-content,1fr) auto auto auto minmax(min-content,1fr);column-gap:34px;max-width:none;width:min(840px,100%);height:min(630px,100svh - 56px);padding:24px 30px}
+  .hub .mytree>*{grid-column:2}
+  .hub .mytree .tree-box{grid-column:1;grid-row:1/-1;align-self:center;width:min(440px,(100svh - 108px)*.79)}
+  .hub .mytree h2{align-self:end;font-size:40px}
+  .hub .mytree .orn-cap{min-height:2.8em}
+  .hub .mytree .orn-box{align-self:start;max-height:min(226px,32svh);overflow:auto}
+}
+.thanks{margin:8px 0}.thanks .btn{padding:8px 10px;font-size:16px;white-space:nowrap}
+.orn-win{width:100%}
+.orn-win.part{border-color:rgba(92,200,255,.45);background:rgba(20,60,110,.45);animation-delay:2.2s}
+.orn-win.part .ow-t b{color:#cfeaff}
+.fl{animation:flTw 1.6s ease-in-out infinite}.fl:nth-of-type(2n){animation-delay:.8s}
+@keyframes flTw{50%{opacity:.45}}
+.tw path{transform-box:fill-box;transform-origin:center;animation:spk 1.8s ease-in-out infinite}.tw path:nth-child(2n){animation-delay:.7s}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 @media (max-width:560px){.doors{gap:6px;padding:10px}.door .gic{display:none}.sheet{padding:22px 16px}}

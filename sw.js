@@ -2,7 +2,7 @@
    next visit with no version number to bump. Offline (or when the network stalls), the saved copy is used. */
 'use strict';
 const CACHE = 'bauble-burst', WAIT = 4000;
-const FILES = ['./', 'styles.css', 'audio.js', 'art.js', 'ornaments.js', 'game.js', 'manifest.webmanifest',
+const FILES = ['./', 'styles.css', 'audio.js', 'art.js', 'ornaments.js', 'bauble.js', 'game.js', 'gift/', 'manifest.webmanifest',
   'fonts/fredoka-latin.woff2', 'fonts/fredoka-latin-ext.woff2', 'fonts/mountains-of-christmas.woff2', 'icons/icon-192.png'];
 
 self.addEventListener('install', e => {

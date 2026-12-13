@@ -35,6 +35,7 @@ const IC = {
   play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5l11 7-11 7z"/></svg>',
   full: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg>',
   get: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/></svg>',
+  link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3A4.5 4.5 0 0 0 13 4.6l-1.2 1.2M14 10a4.5 4.5 0 0 0-6.4 0l-3 3A4.5 4.5 0 0 0 11 19.4l1.2-1.2"/></svg>',
   share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3.5M8.2 7 12 3.2 15.8 7M8 10.5H6v10h12v-10h-2"/></svg>',
   addsq: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg>',
   redo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v5h5"/></svg>',
@@ -93,7 +94,7 @@ const SNOW = Array.from({ length: reduce ? 18 : 46 }, () => ({ x: Math.random() 
 
 // ---------- save ----------
 const KEY = 'baubleBurst.v1';
-const fresh = () => ({ un: 1, st: {}, best: {}, xp: 0, inv: { star: 1 }, sfx: true, mus: true, tot: {}, daily: { last: '', streak: 0 }, head: 0, ornSeen: {}, coins: 0, helpers: ['blitzy'], helper: 'blitzy', trails: ['glow'], trail: 'glow', skins: ['classic'], skin: 'classic', ms: [{ s: 0, i: 0, base: 0, best: 0 }, { s: 1, i: 0, base: 0, best: 0 }] });
+const fresh = () => ({ un: 1, st: {}, best: {}, xp: 0, inv: { star: 1 }, sfx: true, mus: true, tot: {}, daily: { last: '', streak: 0 }, head: 0, ornSeen: {}, coins: 0, helpers: ['blitzy'], helper: 'blitzy', trails: ['glow'], trail: 'glow', skins: ['classic'], skin: 'classic', parts: [], gifts: [], made: null, ms: [{ s: 0, i: 0, base: 0, best: 0 }, { s: 1, i: 0, base: 0, best: 0 }] });
 let S = fresh();
 // Players: each profile keeps its own save (doors, stars, missions, star baubles). Sound settings are shared.
 // A guest's progress lasts only while the game is open. The old single save goes to the first profile made.
@@ -130,6 +131,7 @@ function load(raw) {
   // keepsakes from daily presents: presents already opened this week each leave one in the box
   if (!Array.isArray(S.keeps)) S.keeps = Array.from({ length: Math.min(7, (S.daily && S.daily.streak) || 0) }, (_, i) => i === 6 ? 12 : i);
   S.keeps = S.keeps.filter(d => BB.KEEP[d]);
+  if (!Array.isArray(S.parts)) S.parts = []; if (!Array.isArray(S.gifts)) S.gifts = [];
   S.sfx = PL.sfx !== false; S.mus = PL.mus !== false;
 }
 function persist() {
@@ -1528,6 +1530,139 @@ document.addEventListener('fullscreenchange', () => {
 });
 if (installed && canFull && appS.full !== 0) addEventListener('click', () => { if (!document.fullscreenElement) goFull(true); }, { once: true, capture: true });
 
+// ---------- send a bauble: make one from the parts you've unlocked, add a message, share the link ----------
+// The link holds the whole bauble and message (see bauble.js), after a #, so it never even reaches the web server.
+const BM = BB.maker, SITE = 'https://saviorkai.github.io/bauble-burst/';
+const QUICK = ['Merry Christmas!', 'Thinking of you', 'You’re a star', 'Miss you lots'];
+let bm = null, gift = null, thanks = null, picked = false, welcome = () => showCalendar();
+const ownPart = (k, id) => { const p = BM.part(k, id); return !p.price || !!(p.door && S.st[p.door]) || S.parts.includes(k + id); };
+const doorPart = n => { for (const K of BM.KINDS) { const p = K.list.find(q => q.door === n); if (p) return { k: K.k, p }; } return null; };
+const rareTag = r => `<span class="rare" style="--rc:${BM.RARE[r].c}"><i></i>${BM.RARE[r].n}</span>`;
+const makerCode = () => BM.encode({ sp: bm.sp, f: bm.f, t: bm.t, m: bm.m });
+function showMaker(o = {}) {
+  pauseGame(); hideBrief();
+  const me = player();
+  if (!bm || bm.step === 3) bm = { sp: BM.clean(S.made || Object.assign({}, BM.DEF, { c: 'rps'[Math.floor(Math.random() * 3)], x: 'b' })), tab: 's', step: 1, f: me && !me.guest ? me.name : '', t: '', m: '' };
+  if (o.to !== undefined) bm.t = o.to;
+  if (o.kind) { bm.tab = o.kind; bm.sp[o.kind] = o.part; if (o.kind === 't' && bm.sp.p === 'n') bm.sp.p = 'f'; }
+  bm.step = 1; drawMaker();
+}
+function drawMaker() {
+  const close = '<button class="iconbtn hub-x" data-act="tab" data-id="tree" aria-label="Close" title="Close">✕</button>';
+  const stage = '<div class="mk-stage"><div class="mk-b" id="mkB"></div><div class="mk-name" id="mkName"></div></div>';
+  if (bm.step === 1) {
+    showOv(`<div class="sheet maker">${stage}<div class="mk-side">
+      <div class="shop-head"><h2>Make a bauble</h2><span class="wallet" id="wallet" aria-label="${S.coins} Jingle Coins">${IC.coin}<b>${fmt(S.coins)}</b></span></div>
+      <div class="mk-tabs" role="tablist" id="mkTabs"></div><div class="mk-grid" id="mkGrid"></div><div class="mk-act" id="mkAct"></div></div></div>${close}`);
+    paintMaker(1);
+  } else {
+    const share = canShare();
+    showOv(`<div class="sheet maker msg">${stage}<div class="mk-side"><h2>Add a message</h2>
+      <div class="mk-form"><label><span>To</span><input data-mk="t" maxlength="${BM.LIM.t}" value="${esc(bm.t)}" placeholder="Their name" autocomplete="off" spellcheck="false"></label>
+        <label><span>From</span><input data-mk="f" maxlength="${BM.LIM.f}" value="${esc(bm.f)}" placeholder="Your name" autocomplete="off" spellcheck="false"></label>
+        <label class="wide"><span>Message <i id="mkLeft"></i></span><textarea id="mkMsg" data-mk="m" maxlength="${BM.LIM.m}" rows="3" placeholder="Write something kind">${esc(bm.m)}</textarea></label></div>
+      <div class="mk-quick">${QUICK.map(q => `<button data-act="mkquick">${q}</button>`).join('')}</div>
+      <div class="row"><button class="btn primary" data-act="${share ? 'mksend' : 'mkcopy'}">${share ? IC.share + 'Send it' : IC.link + 'Copy the link'}</button>${share ? `<button class="btn" data-act="mkcopy">${IC.link}Copy link</button>` : ''}</div>
+      <div class="win-sub mk-sub"><button class="linkbtn" data-act="mkback">‹ Change the bauble</button><button class="linkbtn" data-act="mksee">See what they’ll see</button></div></div></div>${close}`);
+    paintStage(); makerNote();
+  }
+}
+function paintStage(pop) {
+  const b = $('#mkB'); if (!b) return;
+  b.innerHTML = BM.svg(bm.sp); if (pop) restart(b, 'pop');
+  $('#mkName').innerHTML = `<b>${esc(BM.nameOf(bm.sp))}</b>${rareTag(BM.rarity(bm.sp))}`;
+}
+function makerNote() { const l = $('#mkLeft'); if (l) l.textContent = bm.m.length > BM.LIM.m - 40 ? `${BM.LIM.m - bm.m.length} left` : ''; }
+function paintMaker(pop) {
+  const grid = $('#mkGrid'), top = bm.seen === bm.tab ? grid.scrollTop : 0, had = document.activeElement, fk = had && ov.contains(had) && had.dataset.act && had.dataset.id ? `[data-act="${had.dataset.act}"][data-id="${had.dataset.id}"]` : '';
+  paintStage(pop); bm.seen = bm.tab;
+  $('#mkTabs').innerHTML = BM.KINDS.map(K => `<button role="tab" data-act="mktab" data-id="${K.k}" class="${K.k === bm.tab ? 'on' : ''}" aria-selected="${K.k === bm.tab}">${K.n}${ownPart(K.k, bm.sp[K.k]) ? '' : '<i aria-label="locked part"></i>'}</button>`).join('');
+  const K = BM.KINDS.find(q => q.k === bm.tab);
+  grid.innerHTML = K.list.map(p => {
+    const on = bm.sp[K.k] === p.id, own = ownPart(K.k, p.id), sp = Object.assign({}, bm.sp, { [K.k]: p.id });
+    if (K.k === 't' && sp.p === 'n') sp.p = 'f'; // a trim shows best with something painted in it
+    const tag = own ? `<span class="mk-lock own">${BM.RARE[p.rar].n}</span>` : `<span class="mk-lock">${p.door ? `${IC.lock}Door ${p.door}` : `${IC.coin}${p.price}`}</span>`;
+    return `<button class="mk-o ${on ? 'on' : ''} ${own ? '' : 'locked'}" data-act="mkpick" data-id="${p.id}" style="--rc:${BM.RARE[p.rar].c}" aria-pressed="${on}" aria-label="${esc(p.n)}, ${BM.RARE[p.rar].n}${own ? '' : p.door ? `, unlocks at door ${p.door}` : `, ${p.price} coins`}">${BM.svg(sp)}<b>${esc(p.n)}</b>${tag}</button>`;
+  }).join('');
+  grid.scrollTop = top; const ff = fk && ov.querySelector(fk); if (ff) ff.focus({ preventScroll: true });
+  // try anything on; what you haven't unlocked yet has to be earned or bought before it can be sent
+  const lockedK = [bm.tab, ...BM.KINDS.map(q => q.k)].find(k => !ownPart(k, bm.sp[k])), box = $('#mkAct');
+  if (lockedK) {
+    const p = BM.part(lockedK, bm.sp[lockedK]), can = S.coins >= p.price;
+    box.innerHTML = `<div class="mk-need"><span>${rareTag(p.rar)} <b>${esc(p.n)}</b><small>${p.door ? `Clear door ${p.door}, or unlock it now` : 'Only unlocked with coins'}${can ? '' : ` · ${fmt(p.price - S.coins)} more to go`}</small></span>
+      <button class="btn buy ${can ? 'primary' : 'short'}" data-act="mkbuy" data-kind="${lockedK}" data-id="${p.id}" aria-label="Unlock ${esc(p.n)} for ${p.price} coins">${IC.coin}${p.price}</button></div><button class="linkbtn" data-act="mkown">Use parts I have</button>`;
+  } else box.innerHTML = `<div class="row"><button class="iconbtn" data-act="mkdice" aria-label="Surprise me" title="Surprise me">🎲</button><button class="btn primary" data-act="mkmsg">Next: add a message</button></div>`;
+}
+function makerDice() {
+  for (const K of BM.KINDS) { const l = K.list.filter(p => ownPart(K.k, p.id)); bm.sp[K.k] = l[Math.floor(Math.random() * l.length)].id; }
+  A.swap(); paintMaker(1);
+}
+function buyPart(el) {
+  const k = el.dataset.kind, id = el.dataset.id, p = BM.part(k, id); if (ownPart(k, id)) return;
+  if (S.coins < p.price) { restart(el.closest('.mk-need'), 'nope'); A.thunk(); return; }
+  const before = S.coins; S.coins -= p.price; S.parts.push(k + id); persist();
+  el.disabled = true; flyCoins($('#wallet'), $('#mkB'), 8); countTo($('#wallet b'), before, S.coins);
+  setTimeout(() => { A.buy(); if ($('#mkGrid')) paintMaker(1); }, 620);
+}
+// ---- sending ----
+const canShare = () => !!navigator.share && matchMedia('(pointer: coarse)').matches; // phones and tablets: straight to their chat apps
+const giftURL = code => new URL('gift/#g=' + code, /^https?:$/.test(location.protocol) && !embedded ? location.href.split(/[?#]/)[0] : SITE).href;
+const giftText = () => `${BM.tidy(bm.f, BM.LIM.f) || 'Someone'} made you a Christmas bauble 🎄 Open it here:`;
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch (e) { /* older browsers, or opened as a file */ }
+  const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch (e) { /* no */ } a.remove(); return ok;
+}
+async function sendBauble(share) {
+  const url = giftURL(makerCode()); let how = '';
+  if (share) { try { await navigator.share({ title: 'Bauble Burst', text: giftText(), url }); how = 'shared'; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  if (!how) how = await copyText(url) ? 'copied' : 'manual';
+  S.made = BM.clean(bm.sp); bump('sent'); persist();
+  const to = BM.tidy(bm.t, BM.LIM.t); bm.step = 3; A.sweep();
+  showOv(`<div class="sheet maker sent"><div class="mk-stage"><div class="mk-b fly" id="mkB">${BM.svg(bm.sp)}</div></div>
+    <h2>${how === 'shared' ? 'It’s on its way!' : how === 'copied' ? 'Link copied!' : 'Here’s your link'}</h2>
+    <p class="sub">${how === 'shared' ? `${to ? esc(to) : 'They'} can open it and hang it on a tree of their own.` : `Paste it in a message to ${to ? `<b>${esc(to)}</b>` : 'someone you love'}. They can open it and hang it on their tree.`}</p>
+    ${how === 'shared' ? '' : `<input class="mk-url" readonly value="${esc(url)}" aria-label="The link to your bauble">`}
+    <div class="row"><button class="btn primary" data-act="cal">Done</button><button class="btn" data-act="mkagain">Make another</button></div></div>`);
+}
+// ---- receiving: present, unwrap, bauble and message, then onto your tree ----
+function readGift() {
+  const m = /^#g=([^&]*)/.exec(location.hash); if (!m) return false;
+  gift = BM.decode(m[1]) || { bad: true }; return true;
+}
+function clearGift() { gift = null; if (/^#g=/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search); }
+function showGift() {
+  pauseGame(); hideBrief(); const g = gift;
+  if (g.bad) { showOv(`<div class="sheet gift-in"><div class="goal-big">❄️</div><h2>This bauble got lost in the snow</h2><p class="sub">Part of the link is missing. Ask them to send it again, and copy the whole thing.</p><div class="row"><button class="btn primary" data-act="nogift">${IC.play}Play Bauble Burst</button></div></div>`); return; }
+  showOv(`<div class="sheet gift-in"><p class="gi-to">${g.t ? `For ${esc(g.t)}` : 'For you'}</p><h2>${esc(g.f || 'Someone')} sent you a present!</h2>
+    <button class="gift-big" data-act="opengift" aria-label="Open your present">${giftSVG()}</button><p class="sub gi-tap">Tap to open it</p></div>`);
+}
+function openGift(el) {
+  if (el.classList.contains('shake') || el.classList.contains('open')) return;
+  const g = gift; el.classList.add('shake'); A.rip();
+  setTimeout(() => { if (!el.isConnected) return; el.classList.remove('shake'); el.classList.add('open'); A.unwrap(); }, 650);
+  setTimeout(() => {
+    if (!el.isConnected || gift !== g) return;
+    const conf = Array.from({ length: 34 }, (_, i) => `<i style="--x:${rnd(-190, 190).toFixed(0)}px;--y:${rnd(-210, -50).toFixed(0)}px;--r:${rnd(-540, 540).toFixed(0)}deg;--c:${['#ff4464', '#ffd166', '#3ddc84', '#4fa0ff', '#bb7dff', '#fff'][i % 6]};animation-delay:${(Math.random() * .15).toFixed(2)}s"></i>`).join('');
+    showOv(`<div class="sheet gift-in got"><div class="gi-stage"><div class="gi-rays" aria-hidden="true"></div><div class="mk-b" id="mkB">${BM.svg(g.sp)}</div><div class="conf">${conf}</div></div>
+      <div class="mk-name"><b>${esc(BM.nameOf(g.sp))}</b>${rareTag(BM.rarity(g.sp))}</div>
+      ${g.m ? `<blockquote class="gi-msg">${esc(g.m)}${g.f ? `<cite>${esc(g.f)}</cite>` : ''}</blockquote>` : `<p class="sub">Made just for you${g.f ? ` by <b>${esc(g.f)}</b>` : ''}.</p>`}
+      <div class="row">${g.preview ? '<button class="btn primary" data-act="mkmsg">Back to my message</button>' : '<button class="btn primary" data-act="takegift">🎄 Hang it on my tree</button>'}</div></div>`);
+    setTimeout(() => A.bell(), 150);
+  }, 1250);
+}
+function acceptGift() {
+  if (!gift) return; gift.ok = true;
+  if (picked) placeGift(); else if (PL.list.length === 1) usePlayer(PL.list[0].id); else if (PL.list.length) showPlayers(); else showEditor(null, true);
+}
+function placeGift() {
+  const g = gift; clearGift();
+  let i = S.gifts.findIndex(x => x.c === g.code); // opening the same link twice doesn't give you two
+  if (i < 0) i = S.gifts.push({ c: g.code }) - 1;
+  const id = 'g' + i; if (!S.deco[id]) S.deco[id] = freeSpot([150, 196]);
+  persist(); thanks = g; showHub('tree', { hung: id, quiet: 1 }); A.bell(); setTimeout(() => A.tink(4), 350);
+}
+
 // ---------- the hub: four tabs (Play, My Tree, Workshop, Me) ----------
 // A tab bar along the bottom on phones, a rail on the left on wide screens. One screen at a time.
 const TAB_IC = {
@@ -1552,7 +1687,7 @@ function tabbarHTML() {
 function showHub(tab, opt = {}) {
   if (!player()) return PL.list.length ? showPlayers() : showEditor(null, true);
   pauseGame(); hideBrief(); if (!G.inLevel) hideCard();
-  const prev = hubTab; hubTab = tab || hubTab;
+  const prev = hubTab; hubTab = tab || hubTab; if (hubTab !== 'tree') thanks = null;
   const dir = Math.sign(tabI(hubTab) - tabI(prev));
   const pane = `<section class="hub-pane p-${hubTab} ${prev === hubTab && ov.querySelector('.hub') ? 'same' : ''}" role="tabpanel" style="--dx:${dir * 26}px">${{ play: playHTML, tree: treeHTML, shop: () => shopHTML(opt.just), me: meHTML }[hubTab](opt)}</section>`;
   // ✕ always leads somewhere sensible: back into the game you left, or home to the calendar
@@ -1575,6 +1710,7 @@ function showHub(tab, opt = {}) {
   }
 }
 const showCalendar = () => showHub('play');
+const nextDoor = () => { let n = 1; while (n < S.un && S.st[n]) n++; return n; };
 // Play: the calendar, your stars and coins, today's present, and one big button
 function playHTML() {
   const doors = Array.from({ length: 25 }, (_, i) => {
@@ -1584,7 +1720,7 @@ function playHTML() {
       + `<span class="in"><span class="ds">${[1, 2, 3].map(j => `<span class="${j <= st ? 'on' : ''}">${IC.star}</span>`).join('')}</span><small>${S.best[n] ? fmt(S.best[n]) : ''}</small></span>`
       + `<span class="face"><span class="num">${n}</span><span class="gic">${goalIcon(L.g)}</span>${locked ? `<span class="lock">${IC.lock}</span>` : ''}</span></button>`;
   }).join('');
-  let next = 1; while (next < S.un && S.st[next]) next++;
+  const next = nextDoor();
   const play = G.inLevel ? `<button class="btn primary play-next" data-act="resume">${IC.play}Back to door ${G.n}</button>`
     : `<button class="btn primary play-next" data-act="door" data-n="${next}">${IC.play}Play door ${next}</button>`;
   const di = dailyInfo(), me = player();
@@ -1726,18 +1862,21 @@ const TREE_SLOTS = (() => {
 })();
 const ornLv = n => { const st = S.st[n] || 0; return st >= 3 ? 2 : st ? 1 : 0; }; // 0 none, 1 earned, 2 golden
 // an ornament id is a door number (1-25), or 'k<i>': the i-th keepsake from a daily present
-const isKeep = id => typeof id === 'string';
+const isKeep = id => typeof id === 'string'; // a keepsake ('k0') or a bauble from a friend ('g0')
+const isGift = id => isKeep(id) && id[0] === 'g';
+const _gd = {}, giftD = id => { const c = (S.gifts[+id.slice(1)] || {}).c; return _gd[c] || (_gd[c] = BM.decode(c) || { sp: BM.clean(), f: '', t: '', m: '' }); };
 const oid = v => /^\d+$/.test(v) ? +v : v;
 const keepD = id => S.keeps[+id.slice(1)];
-const ornName = id => isKeep(id) ? BB.KEEP[keepD(id)].name : BB.ORN[id - 1].name;
-const ornGold = id => isKeep(id) ? !!BB.KEEP[keepD(id)].gold : ornLv(id) === 2;
-const ornArt = id => isKeep(id) ? BB.keepSVG(keepD(id)) : BB.ornSVG(id, ornLv(id) === 2);
+const ornName = id => isGift(id) ? BM.nameOf(giftD(id).sp) : isKeep(id) ? BB.KEEP[keepD(id)].name : BB.ORN[id - 1].name;
+const ornGold = id => isGift(id) ? false : isKeep(id) ? !!BB.KEEP[keepD(id)].gold : ornLv(id) === 2;
+const ornArt = id => isGift(id) ? BM.svg(giftD(id).sp) : isKeep(id) ? BB.keepSVG(keepD(id)) : BB.ornSVG(id, ornLv(id) === 2);
 const ornTone = id => isKeep(id) ? 26 + +id.slice(1) : id;
-const ornCls = id => `${id === 25 ? 'top' : ''} ${isKeep(id) ? 'keep' : ''} ${ornGold(id) ? 'gold' : ''}`;
+const ornCls = id => `${id === 25 ? 'top' : ''} ${isGift(id) ? 'friend' : isKeep(id) ? 'keep' : ''} ${ornGold(id) ? 'gold' : ''}`;
 const unplaced = () => {
   const out = [], deco = S.deco || {};
   for (let n = 1; n <= 25; n++) if (ornLv(n) && !deco[n]) out.push(n);
   (S.keeps || []).forEach((_, i) => { if (!deco['k' + i]) out.push('k' + i); });
+  (S.gifts || []).forEach((_, i) => { if (!deco['g' + i]) out.push('g' + i); });
   return out;
 };
 // where a hook can go: inside the tree's outline, above the trunk (tree units: 300 x 380)
@@ -1769,37 +1908,39 @@ function treeHTML(opt = {}) {
     const d = fresh ? (hung.length > 1 ? .05 + k++ * .09 : 0) : -Math.random() * 4;
     items.push(`<button class="orn ${ornCls(n)} ${fresh}" style="left:${(p[0] / 3).toFixed(2)}%;top:${(p[1] / 3.8).toFixed(2)}%;--d:${d.toFixed(2)}s" data-n="${n}" aria-label="${esc(o.name)}${lv === 2 ? ', golden' : ''}. Drag to move it">${BB.ornSVG(n, lv === 2)}</button>`);
   }
-  S.keeps.forEach((_, i) => {
-    const id = 'k' + i, p = S.deco[id]; if (!p) return;
+  [...S.keeps.map((_, i) => 'k' + i), ...S.gifts.map((_, i) => 'g' + i)].forEach(id => {
+    const p = S.deco[id]; if (!p) return;
     const fresh = hung.includes(id) ? 'drop' : '', d = fresh ? (hung.length > 1 ? .05 + k++ * .09 : 0) : -Math.random() * 4;
-    items.push(`<button class="orn ${ornCls(id)} ${fresh}" style="left:${(p[0] / 3).toFixed(2)}%;top:${(p[1] / 3.8).toFixed(2)}%;--d:${d.toFixed(2)}s" data-n="${id}" aria-label="${esc(ornName(id))}, a keepsake. Drag to move it">${ornArt(id)}</button>`);
+    items.push(`<button class="orn ${ornCls(id)} ${fresh}" style="left:${(p[0] / 3).toFixed(2)}%;top:${(p[1] / 3.8).toFixed(2)}%;--d:${d.toFixed(2)}s" data-n="${id}" aria-label="${esc(ornName(id))}, ${isGift(id) ? `from ${esc(giftD(id).f || 'a friend')}` : 'a keepsake'}. Drag to move it">${ornArt(id)}</button>`);
   });
   const lvOf = id => isKeep(id) ? 1 : ornLv(id);
   for (const id of hung) seen[id] = Math.max(seen[id] || 0, lvOf(id));
   for (const id of Object.keys(S.deco)) seen[id] = Math.max(seen[id] || 0, lvOf(oid(id)));
   persist();
   const tray = un.map(id => `<button class="torn ${ornCls(id)} ${(seen[id] || 0) < lvOf(id) ? 'new' : ''}" data-n="${id}" aria-label="${esc(ornName(id))}. Drag it onto the tree, or tap it and then tap the tree">${ornArt(id)}</button>`).join('');
-  const cap = have || S.keeps.length ? '' : 'Clear a door to earn your first ornament';
-  const nk = S.keeps.length;
+  const cap = thanks ? `<b>${esc(thanks.f ? thanks.f + '’s bauble' : 'Your bauble')}</b> is on your tree!` : have || S.keeps.length || S.gifts.length ? '' : 'Clear a door to earn your first ornament';
+  const nk = S.keeps.length, ng = S.gifts.length;
   return `<div class="sheet mytree"><h2>My Tree</h2>
-    <p class="sub"><b>${have}</b> of 25 ornaments${gold ? ` · <b class="gld">${gold} golden</b>` : ''}${nk ? ` · <b>${nk}</b> keepsake${nk > 1 ? 's' : ''}` : ''}</p>
+    <p class="sub"><b>${have}</b> of 25 ornaments${gold ? ` · <b class="gld">${gold} golden</b>` : ''}${nk ? ` · <b>${nk}</b> keepsake${nk > 1 ? 's' : ''}` : ''}${ng ? ` · <b>${ng}</b> from friends` : ''}</p>
     <div class="tree-box" id="treeBox">${treeSVG()}${items.join('')}</div>
     <p class="orn-cap" aria-live="polite">${cap}</p>
+    ${thanks ? `<div class="row thanks"><button class="btn primary" data-act="door" data-n="${nextDoor()}">${IC.play}Play door ${nextDoor()}</button><button class="btn" data-act="maker" data-to="${esc(thanks.f)}">${thanks.f ? 'Send one back' : 'Make one to send'}</button></div>`
+      : `<button class="btn send-b" data-act="maker">${giftSVG()}<span><b>Make a bauble for someone</b><small>Design it, add a message, send the link</small></span></button>`}
     <div class="orn-box ${un.length ? '' : 'empty'}" id="ornBox"><div class="ob-h"><b>Ornament box</b>${un.length ? `<span class="ob-n">${un.length} to hang</span><button class="linkbtn" data-act="autohang">Hang them for me</button>` : '<span class="ob-n">empty</span>'}</div>
       ${un.length ? `<div class="tray">${tray}</div>` : ''}</div></div>`;
+}
+// an empty place on the tree: the one asked for, then the classic spots, then the gaps between them
+function freeSpot(own) {
+  const taken = Object.values(S.deco), ok = gap => p => taken.every(q => Math.hypot(q[0] - p[0], q[1] - p[1]) > gap);
+  const spots = [...(own ? [own] : []), ...TREE_SLOTS, ...TREE_SLOTS.map(([x, y]) => fitHook(x + 17, y + 16)), ...TREE_SLOTS.map(([x, y]) => fitHook(x - 17, y + 16))];
+  return (spots.find(ok(26)) || spots.find(ok(16)) || fitHook(rnd(60, 240), rnd(90, 290))).map(Math.round);
 }
 // hang the waiting ornaments in the classic spots, avoiding ones you've already placed
 function autoHang() {
   const un = unplaced(); if (!un.length) return;
-  const taken = Object.values(S.deco);
-  // the classic spots first, then the gaps between them
-  const spots = [...TREE_SLOTS, ...TREE_SLOTS.map(([x, y]) => fitHook(x + 17, y + 16)), ...TREE_SLOTS.map(([x, y]) => fitHook(x - 17, y + 16))];
-  const free = gap => spots.find(p => taken.every(q => Math.hypot(q[0] - p[0], q[1] - p[1]) > gap));
   for (const n of un) {
     if (n === 25) { S.deco[25] = [150, 6]; continue; }
-    const own = isKeep(n) ? [] : [TREE_SLOTS[n - 1]];
-    const spot = own.find(p => taken.every(q => Math.hypot(q[0] - p[0], q[1] - p[1]) > 26)) || free(26) || free(16) || fitHook(rnd(60, 240), rnd(90, 290));
-    S.deco[n] = spot.map(Math.round); taken.push(spot);
+    S.deco[n] = freeSpot(isKeep(n) ? null : TREE_SLOTS[n - 1]);
   }
   persist(); A.bell(); showHub('tree', { hung: un, quiet: 1 });
   un.forEach((n, i) => setTimeout(() => A.tink(ornTone(n)), 120 + i * 90));
@@ -1823,6 +1964,7 @@ function jiggleOrn(el) {
 }
 // where an ornament came from, shown when you tap it (on the tree or in the box)
 function ornFrom(n) {
+  if (isGift(n)) { const g = giftD(n); return `<b>${esc(ornName(n))}</b> · from ${esc(g.f || 'a friend')}${g.m ? `<span class="cap-msg">“${esc(g.m)}”</span>` : ''}`; }
   return isKeep(n) ? `<b>${esc(ornName(n))}</b> · a keepsake from a daily present`
     : `<b>${esc(ornName(n))}</b> · door ${n}${ornGold(n) ? ' · <span class="gld">golden</span>' : ' · 3 stars makes it golden'}`;
 }
@@ -1977,7 +2119,7 @@ function usePlayer(id) {
   guest = id === 'guest'; PL.cur = guest ? null : id;
   load(guest ? guestSave : PL.data[id]); savePlayers();
   hideCard(); hideLast(); G.inLevel = false; startLevel(Math.min(S.un, 25));
-  showCalendar();
+  picked = true; if (gift && gift.ok) placeGift(); else showCalendar();
 }
 function showPlayers() {
   pauseGame(); hideBrief();
@@ -1994,7 +2136,7 @@ let draft = null;
 function showEditor(id, first) {
   pauseGame(); hideBrief();
   const p = id && PL.list.find(q => q.id === id);
-  draft = p ? { id, name: p.name, ic: p.ic, bg: p.bg } : { id: null, name: randName(), ic: AVATARS[Math.floor(Math.random() * AVATARS.length)], bg: AV_BG[Math.floor(Math.random() * AV_BG.length)] };
+  draft = p ? { id, name: p.name, ic: p.ic, bg: p.bg } : { id: null, name: (first && gift && gift.ok && gift.t) || randName(), ic: AVATARS[Math.floor(Math.random() * AVATARS.length)], bg: AV_BG[Math.floor(Math.random() * AV_BG.length)] };
   draft.first = !!first;
   const d = draft;
   showOv(`<div class="sheet editor">${first ? '<h1 class="title small">Bauble Burst</h1>' : ''}<h2>${d.id ? 'Edit player' : first ? "Who's playing?" : 'New player'}</h2>
@@ -2139,11 +2281,14 @@ function showWin(stars, xp, newBest, best, orn, coins = 0) {
   const ow = o ? `<button class="orn-win ${orn.gold ? 'gold' : ''}" data-act="tree" aria-label="${orn.up ? 'Golden ornament' : 'New ornament'}: ${esc(o.name)}. See your tree">
     <span class="ow-o">${BB.ornSVG(orn.n, orn.gold)}</span><span class="ow-t"><b>${orn.up ? 'It turned golden!' : orn.n === 25 ? 'The tree-topper star!' : orn.gold ? 'New golden ornament!' : 'New ornament!'}</b>
     <small>${esc(o.name)} ${orn.up && S.deco[orn.n] ? 'shines on your tree · <u>see it</u>' : 'is in your ornament box · <u>hang it</u>'}</small></span></button>` : '';
+  // each door's first win also gives a part for the baubles you make: a natural moment to send one
+  const np = orn && !orn.up && doorPart(G.n);
+  const pw = np ? `<button class="orn-win part" data-act="maker" data-kind="${np.k}" data-part="${np.p.id}"><span class="ow-o">${BM.svg(Object.assign({}, BM.DEF, { p: np.k === 't' ? 'f' : 'n' }, { [np.k]: np.p.id }))}</span><span class="ow-t"><b>New for your baubles: ${esc(np.p.n)}</b><small><u>Make one for someone</u></small></span></button>` : '';
   const words = ['Tree-mendous!', 'Sleigh-tastic!', 'Jolly good!', 'Pure magic!', 'Snow-sational!'];
   showCard(`<div class="sheet">${chips()}<h2>${G.n === 25 ? 'Merry Christmas!' : words[G.n % words.length]}</h2>
     <div class="stars">${[1, 2, 3].map(j => `<span class="${j <= stars ? 'on' : ''}" style="animation-delay:${(.15 + j * .35).toFixed(2)}s">${IC.star}</span>`).join('')}</div>
     <div class="big-score" id="winScore">0</div><div class="best">${newBest ? 'New best!' : `Best ${fmt(best)}`}</div>
-    <div class="win-rew"><span class="wr">+${xp} XP</span><span class="wr coin">${IC.coin}<b id="winCoins">+0</b></span></div>${rkLine}${ow}
+    <div class="win-rew"><span class="wr">+${xp} XP</span><span class="wr coin">${IC.coin}<b id="winCoins">+0</b></span></div>${rkLine}${ow}${pw}
     <div class="win-go">${G.n < 25 ? `<button class="btn primary big" data-act="next">${IC.play}Next door</button>` : `<button class="btn primary big" data-act="cal">${IC.cal}Calendar</button>`}
       <div class="win-sub"><button class="linkbtn" data-act="restart">${IC.redo}Replay</button>${G.n < 25 ? `<button class="linkbtn" data-act="cal">${IC.cal}Calendar</button>` : ''}</div></div></div>`);
   for (let j = 0; j < stars; j++) setTimeout(() => A.star(j), 150 + (j + 1) * 350);
@@ -2186,6 +2331,22 @@ function act(a, n, el) {
     case 'bomb': arm('bomb'); break;
     case 'star': arm('star'); break;
     case 'sfx': S.sfx = !S.sfx; A.setSfx(S.sfx); persist(); paintToggle(el, 'sfx'); break;
+    case 'maker': showMaker(el.dataset); break;
+    case 'mktab': bm.tab = el.dataset.id; A.swap(); paintMaker(); break;
+    case 'mkpick': bm.sp[bm.tab] = el.dataset.id; A.tink(el.dataset.id.charCodeAt(0)); paintMaker(1); break;
+    case 'mkdice': makerDice(); break;
+    case 'mkown': for (const K of BM.KINDS) if (!ownPart(K.k, bm.sp[K.k])) bm.sp[K.k] = BM.DEF[K.k]; paintMaker(1); break;
+    case 'mkbuy': buyPart(el); break;
+    case 'mkmsg': bm.step = 2; drawMaker(); break;
+    case 'mkback': bm.step = 1; drawMaker(); break;
+    case 'mkquick': bm.m = el.textContent; { const q = $('#mkMsg'); if (q) q.value = bm.m; } makerNote(); break;
+    case 'mksee': gift = Object.assign(BM.decode(makerCode()), { preview: true }); showGift(); break;
+    case 'mksend': sendBauble(true); break;
+    case 'mkcopy': sendBauble(false); break;
+    case 'mkagain': bm = null; showMaker({}); break;
+    case 'opengift': openGift(el); break;
+    case 'takegift': acceptGift(); break;
+    case 'nogift': clearGift(); if (picked) showCalendar(); else welcome(); break;
     case 'install': install(); break;
     case 'noinstall': appSave({ no: (appS.no || 0) + 1, at: Date.now() }); refreshInst(); break;
     case 'full': goFull(); break;
@@ -2286,12 +2447,13 @@ cvs.addEventListener('pointerup', e => {
 cvs.addEventListener('pointercancel', () => { aiming = false; });
 cvs.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !aiming) G.showGuide = false; });
 document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) act(b.dataset.act, +b.dataset.n || 0, b); });
-document.addEventListener('input', e => { if (e.target.id === 'pname' && draft) draft.name = e.target.value; });
+document.addEventListener('input', e => { if (e.target.id === 'pname' && draft) draft.name = e.target.value; if (bm && e.target.dataset.mk) { bm[e.target.dataset.mk] = e.target.value; makerNote(); } });
 document.addEventListener('focusin', e => { if (e.target.id === 'pname') e.target.select(); });
 addEventListener('keydown', e => {
   A.init();
   const k2 = e.key.toLowerCase();
   if (e.target && e.target.id === 'pname') { if (k2 === 'enter') { e.preventDefault(); act('savep'); } return; }
+  if (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return; // typing a message, not playing
   if (k2 === 'f' && !e.repeat && !e.ctrlKey && !e.metaKey) { goFull(); return; }
   if (ov.classList.contains('show')) { if (k2 === 'escape') { const x = ov.querySelector('.hub-x'); if (x) x.click(); else if (G.inLevel) resume(); } return; }
   if (bcard.classList.contains('show')) return;
@@ -2307,6 +2469,8 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { const k2 = e.key.toLowerCase(); if (k2 === 'arrowleft' || k2 === 'a') keys.l = 0; if (k2 === 'arrowright' || k2 === 'd') keys.r = 0; });
 addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(layout, 120); });
 document.addEventListener('visibilitychange', () => { A.suspend(document.hidden); if (document.hidden && G.inLevel && G.state !== 'paused') showPause(); });
+
+addEventListener('hashchange', () => { if (readGift()) showGift(); }); // a gift link opened while the game is already running
 
 // ---------- loop & boot ----------
 let last = performance.now();
@@ -2327,7 +2491,8 @@ function start(data) {
   layout();
   startLevel(Math.min(S.un, 25));
   // every visit starts by asking who's playing (one tap on your tile); a live reload goes straight back
-  if (first === 'setup') showEditor(null, true); else if (PL.list.length && !(data && data.save)) showPlayers(); else showCalendar();
+  welcome = () => { if (first === 'setup') showEditor(null, true); else if (PL.list.length && !(data && data.save)) showPlayers(); else showCalendar(); };
+  if (readGift()) showGift(); else welcome();
   requestAnimationFrame(frame);
 }
 if (window.claude && window.claude.hot && window.claude.hot.snapshot) window.claude.hot.snapshot(() => ({ save: S, pid: guest ? 'guest' : PL.cur }));
