@@ -1535,25 +1535,28 @@ if (installed && canFull && appS.full !== 0) addEventListener('click', () => { i
 const BM = BB.maker, SITE = 'https://saviorkai.github.io/bauble-burst/';
 const QUICK = ['Merry Christmas!', 'Thinking of you', 'You’re a star', 'Miss you lots'];
 let bm = null, gift = null, thanks = null, picked = false, welcome = () => showCalendar();
-const ownPart = (k, id) => { const p = BM.part(k, id); return !p.price || !!(p.door && S.st[p.door]) || S.parts.includes(k + id); };
+const ownPart = (k, id) => { const p = BM.part(k, id); return !p.price || !!(p.door && S.st[p.door]) || S.parts.includes(k + id) || (k + id === 'ia' && S.parts.includes('ta')); }; // rainbow caps used to come with the paint
 const doorPart = n => { for (const K of BM.KINDS) { const p = K.list.find(q => q.door === n); if (p) return { k: K.k, p }; } return null; };
 const rareTag = r => `<span class="rare" style="--rc:${BM.RARE[r].c}"><i></i>${BM.RARE[r].n}</span>`;
+const tabOf = k => BM.KINDS.find(q => q.k === k).on || k;
+// the picture on a part's tile: the bauble as it would be with it. Caps are small, so those are shown close up
+const partArt = (sp, k, id) => BM.svg(Object.assign({}, sp, { [k]: id }, k === 't' ? { x: 'n' } : null), k === 't' ? 'cap' : 'tile');
 const makerCode = () => BM.encode({ sp: bm.sp, f: bm.f, t: bm.t, m: bm.m });
 function showMaker(o = {}) {
   pauseGame(); hideBrief();
   const me = player();
-  if (!bm || bm.step === 3) bm = { sp: BM.clean(S.made || Object.assign({}, BM.DEF, { c: 'rps'[Math.floor(Math.random() * 3)], x: 'b' })), tab: 's', step: 1, f: me && !me.guest ? me.name : '', t: '', m: '' };
+  if (!bm || bm.step === 3) bm = { sp: BM.clean(S.made || Object.assign({}, BM.DEF, { c: 'rps'[Math.floor(Math.random() * 3)], x: 'b' })), had: {}, tab: 's', step: 1, f: me && !me.guest ? me.name : '', t: '', m: '' };
   if (o.to !== undefined) bm.t = o.to;
-  if (o.kind) { bm.tab = o.kind; bm.sp[o.kind] = o.part; if (o.kind === 't' && bm.sp.p === 'n') bm.sp.p = 'f'; }
+  if (o.kind) { bm.tab = tabOf(o.kind); bm.sp[o.kind] = o.part; }
   bm.step = 1; drawMaker();
 }
 function drawMaker() {
   const close = '<button class="iconbtn hub-x" data-act="tab" data-id="tree" aria-label="Close" title="Close">✕</button>';
   const stage = '<div class="mk-stage"><div class="mk-b" id="mkB"></div><div class="mk-name" id="mkName"></div></div>';
   if (bm.step === 1) {
-    showOv(`<div class="sheet maker">${stage}<div class="mk-side">
+    showOv(`<div class="sheet maker build">${stage}<div class="mk-side">
       <div class="shop-head"><h2>Make a bauble</h2><span class="wallet" id="wallet" aria-label="${S.coins} Jingle Coins">${IC.coin}<b>${fmt(S.coins)}</b></span></div>
-      <div class="mk-tabs" role="tablist" id="mkTabs"></div><div class="mk-grid" id="mkGrid"></div><div class="mk-act" id="mkAct"></div></div></div>${close}`);
+      <div class="mk-tabs" role="tablist" id="mkTabs"></div><div class="mk-mix" id="mkMix"></div><div class="mk-grid" id="mkGrid"></div><div class="mk-act" id="mkAct"></div></div></div>${close}`);
     paintMaker(1);
   } else {
     const share = canShare();
@@ -1574,34 +1577,64 @@ function paintStage(pop) {
 }
 function makerNote() { const l = $('#mkLeft'); if (l) l.textContent = bm.m.length > BM.LIM.m - 40 ? `${BM.LIM.m - bm.m.length} left` : ''; }
 function paintMaker(pop) {
-  const grid = $('#mkGrid'), top = bm.seen === bm.tab ? grid.scrollTop : 0, had = document.activeElement, fk = had && ov.contains(had) && had.dataset.act && had.dataset.id ? `[data-act="${had.dataset.act}"][data-id="${had.dataset.id}"]` : '';
-  paintStage(pop); bm.seen = bm.tab;
-  $('#mkTabs').innerHTML = BM.KINDS.map(K => `<button role="tab" data-act="mktab" data-id="${K.k}" class="${K.k === bm.tab ? 'on' : ''}" aria-selected="${K.k === bm.tab}">${K.n}${ownPart(K.k, bm.sp[K.k]) ? '' : '<i aria-label="locked part"></i>'}</button>`).join('');
-  const K = BM.KINDS.find(q => q.k === bm.tab);
-  grid.innerHTML = K.list.map(p => {
-    const on = bm.sp[K.k] === p.id, own = ownPart(K.k, p.id), sp = Object.assign({}, bm.sp, { [K.k]: p.id });
-    if (K.k === 't' && sp.p === 'n') sp.p = 'f'; // a trim shows best with something painted in it
-    const tag = own ? `<span class="mk-lock own">${BM.RARE[p.rar].n}</span>` : `<span class="mk-lock">${p.door ? `${IC.lock}Door ${p.door}` : `${IC.coin}${p.price}`}</span>`;
-    return `<button class="mk-o ${on ? 'on' : ''} ${own ? '' : 'locked'}" data-act="mkpick" data-id="${p.id}" style="--rc:${BM.RARE[p.rar].c}" aria-pressed="${on}" aria-label="${esc(p.n)}, ${BM.RARE[p.rar].n}${own ? '' : p.door ? `, unlocks at door ${p.door}` : `, ${p.price} coins`}">${BM.svg(sp)}<b>${esc(p.n)}</b>${tag}</button>`;
-  }).join('');
-  grid.scrollTop = top; const ff = fk && ov.querySelector(fk); if (ff) ff.focus({ preventScroll: true });
+  const grid = $('#mkGrid'), top = bm.seen === bm.tab ? grid.scrollTop : 0, had = document.activeElement, fk = had && ov.contains(had) && had.dataset.kind && had.dataset.id ? `[data-act="${had.dataset.act}"][data-kind="${had.dataset.kind}"][data-id="${had.dataset.id}"]` : '';
+  // remember the last part you own of each kind, to go back to after trying something on
+  for (const K of BM.KINDS) if (ownPart(K.k, bm.sp[K.k])) bm.had[K.k] = bm.sp[K.k];
+  const lockedK = BM.KINDS.map(q => q.k).sort((a, b) => (tabOf(b) === bm.tab) - (tabOf(a) === bm.tab)).find(k => !ownPart(k, bm.sp[k]));
+  paintStage(pop);
+  $('#mkTabs').innerHTML = BM.KINDS.filter(K => !K.on).map(K => `<button role="tab" data-act="mktab" data-kind="tab" data-id="${K.k}" class="${K.k === bm.tab ? 'on' : ''}" aria-selected="${K.k === bm.tab}">${K.n}${BM.KINDS.some(q => tabOf(q.k) === K.k && !ownPart(q.k, bm.sp[q.k])) ? '<i aria-label="locked part"></i>' : ''}</button>`).join('');
+  const K = BM.KINDS.find(q => q.k === bm.tab), M = BM.KINDS.find(q => q.on === bm.tab), hat = { a: 'Santa Hat', c: 'Crown' }[bm.sp.x];
+  const price = p => `${IC.coin}${p.price}`, say = (p, own) => `${esc(p.n)}${p.rar ? ', ' + BM.RARE[p.rar].n : ''}${own ? '' : p.door ? `, unlocks at door ${p.door}` : `, ${p.price} coins`}`;
+  // colours come with a finish and patterns with a paint: one row of quick choices above the grid
+  $('#mkMix').innerHTML = M ? M.list.map(p => {
+    const own = ownPart(M.k, p.id), on = bm.sp[M.k] === p.id, at = `data-act="mkpick" data-kind="${M.k}" data-id="${p.id}" aria-pressed="${on}" aria-label="${M.n}: ${say(p, own)}" title="${esc(p.n)}"`;
+    return M.k === 'i' ? `<button class="mk-ink ${on ? 'on' : ''}" ${at}><span style="background:${p.rain ? `conic-gradient(${[...BM.RAIN, BM.RAIN[0]].join()})` : p.ink}">${own ? '' : IC.lock}</span></button>`
+      : `<button class="mk-fin ${on ? 'on' : ''}" ${at}>${esc(p.n)}${own ? '' : IC.lock}</button>`;
+  }).join('') : '';
+  $('#mkMix').classList.toggle('none', !M);
+  // what you can use right now comes first, then what's still to unlock: doors in order, then coins
+  const tile = p => {
+    const on = bm.sp[K.k] === p.id, own = ownPart(K.k, p.id);
+    return `<button class="mk-o ${on ? 'on' : ''} ${own ? '' : 'locked'} ${p.rar ? 'r' : ''} ${K.k === 't' ? 'zoom' : ''}" data-act="mkpick" data-kind="${K.k}" data-id="${p.id}" style="--rc:${BM.RARE[p.rar].c}" aria-pressed="${on}" aria-label="${say(p, own)}">${partArt(bm.sp, K.k, p.id)}<b>${esc(p.n)}</b>${own ? '' : `<span class="mk-lock">${p.door ? `${IC.lock}Door ${p.door}` : price(p)}</span>`}</button>`;
+  };
+  const mine = K.list.filter(p => ownPart(K.k, p.id)), rest = K.list.filter(p => !ownPart(K.k, p.id)).sort((a, b) => (a.door || 99) - (b.door || 99) || a.price - b.price);
+  grid.innerHTML = (K.k === 't' && hat ? `<p class="mk-h">The ${hat} is covering the cap</p>` : '') + mine.map(tile).join('') + (rest.length ? `<p class="mk-h">More to unlock</p>${rest.map(tile).join('')}` : '');
+  grid.scrollTop = top;
+  if (bm.seen !== bm.tab) { const on = grid.querySelector('.on'); if (on) grid.scrollTop = Math.max(0, on.offsetTop - grid.offsetTop + on.offsetHeight + 12 - grid.clientHeight); }
+  bm.seen = bm.tab; gridFade();
+  const ff = fk && ov.querySelector(fk); if (ff) ff.focus({ preventScroll: true });
   // try anything on; what you haven't unlocked yet has to be earned or bought before it can be sent
-  const lockedK = [bm.tab, ...BM.KINDS.map(q => q.k)].find(k => !ownPart(k, bm.sp[k])), box = $('#mkAct');
+  const box = $('#mkAct');
   if (lockedK) {
     const p = BM.part(lockedK, bm.sp[lockedK]), can = S.coins >= p.price;
-    box.innerHTML = `<div class="mk-need"><span>${rareTag(p.rar)} <b>${esc(p.n)}</b><small>${p.door ? `Clear door ${p.door}, or unlock it now` : 'Only unlocked with coins'}${can ? '' : ` · ${fmt(p.price - S.coins)} more to go`}</small></span>
-      <button class="btn buy ${can ? 'primary' : 'short'}" data-act="mkbuy" data-kind="${lockedK}" data-id="${p.id}" aria-label="Unlock ${esc(p.n)} for ${p.price} coins">${IC.coin}${p.price}</button></div><button class="linkbtn" data-act="mkown">Use parts I have</button>`;
-  } else box.innerHTML = `<div class="row"><button class="iconbtn" data-act="mkdice" aria-label="Surprise me" title="Surprise me">🎲</button><button class="btn primary" data-act="mkmsg">Next: add a message</button></div>`;
+    box.innerHTML = `<div class="mk-need"><span><b>${esc(p.n)}</b>${rareTag(p.rar)}<small>${p.door ? `Win door ${p.door}${can ? ', or unlock it now' : ` or save ${fmt(p.price - S.coins)} more`}` : can ? 'Unlock it to use it' : `${fmt(p.price - S.coins)} more coins to go`}</small></span>
+      <button class="btn" data-act="mkown">Undo</button><button class="btn buy ${can ? 'primary' : 'short'}" data-act="mkbuy" data-kind="${lockedK}" data-id="${p.id}" aria-label="Unlock ${esc(p.n)} for ${p.price} coins">${IC.coin}${p.price}</button></div>`;
+  } else box.innerHTML = `<div class="row"><button class="btn mk-dice" data-act="mkdice" aria-label="Surprise me: mix a bauble from your parts">🎲<span>Surprise me</span></button><button class="btn primary" data-act="mkmsg">Next</button></div>`;
+}
+// fade the edge of the list while there's more to scroll to
+function gridFade() { const g = $('#mkGrid'); if (g) g.classList.toggle('more', g.scrollTop + g.clientHeight < g.scrollHeight - 6); }
+function makerPick(k, id) {
+  bm.sp[k] = id;
+  if (k === 'i' && bm.sp.p === 'n') bm.sp.p = 'd'; // paint needs a pattern to show up in
+  A.tink(id.charCodeAt(0)); paintMaker(1);
 }
 function makerDice() {
-  for (const K of BM.KINDS) { const l = K.list.filter(p => ownPart(K.k, p.id)); bm.sp[K.k] = l[Math.floor(Math.random() * l.length)].id; }
+  const any = k => { const l = BM.KINDS.find(q => q.k === k).list.filter(p => ownPart(k, p.id)); return l[Math.floor(Math.random() * l.length)]; };
+  const was = JSON.stringify(bm.sp);
+  for (let n = 0; n < 8; n++) {
+    for (const K of BM.KINDS) bm.sp[K.k] = any(K.k).id;
+    if (Math.random() < .5) bm.sp.f = 's';
+    for (let i = 0; i < 12 && BM.part('i', bm.sp.i).like.includes(bm.sp.c); i++) bm.sp.i = any('i').id; // paint that stands out from the glass
+    if (BM.part('x', bm.sp.x).face && 'owbeqk'.includes(bm.sp.p)) bm.sp.p = 'y'; // keep faces clear
+    if (JSON.stringify(bm.sp) !== was) break;
+  }
   A.swap(); paintMaker(1);
 }
 function buyPart(el) {
   const k = el.dataset.kind, id = el.dataset.id, p = BM.part(k, id); if (ownPart(k, id)) return;
   if (S.coins < p.price) { restart(el.closest('.mk-need'), 'nope'); A.thunk(); return; }
   const before = S.coins; S.coins -= p.price; S.parts.push(k + id); persist();
-  el.disabled = true; flyCoins($('#wallet'), $('#mkB'), 8); countTo($('#wallet b'), before, S.coins);
+  ov.querySelectorAll('#mkAct .btn').forEach(b => { b.disabled = true; }); flyCoins($('#wallet'), $('#mkB'), 8); countTo($('#wallet b'), before, S.coins);
   setTimeout(() => { A.buy(); if ($('#mkGrid')) paintMaker(1); }, 620);
 }
 // ---- sending ----
@@ -2283,7 +2316,7 @@ function showWin(stars, xp, newBest, best, orn, coins = 0) {
     <small>${esc(o.name)} ${orn.up && S.deco[orn.n] ? 'shines on your tree · <u>see it</u>' : 'is in your ornament box · <u>hang it</u>'}</small></span></button>` : '';
   // each door's first win also gives a part for the baubles you make: a natural moment to send one
   const np = orn && !orn.up && doorPart(G.n);
-  const pw = np ? `<button class="orn-win part" data-act="maker" data-kind="${np.k}" data-part="${np.p.id}"><span class="ow-o">${BM.svg(Object.assign({}, BM.DEF, { p: np.k === 't' ? 'f' : 'n' }, { [np.k]: np.p.id }))}</span><span class="ow-t"><b>New for your baubles: ${esc(np.p.n)}</b><small><u>Make one for someone</u></small></span></button>` : '';
+  const pw = np ? `<button class="orn-win part ${np.k === 't' ? 'zoom' : ''}" data-act="maker" data-kind="${np.k}" data-part="${np.p.id}"><span class="ow-o">${partArt(Object.assign({}, BM.DEF, { p: 'n' }), np.k, np.p.id)}</span><span class="ow-t"><b>New for your baubles: ${esc(np.p.n)}</b><small><u>Make one for someone</u></small></span></button>` : '';
   const words = ['Tree-mendous!', 'Sleigh-tastic!', 'Jolly good!', 'Pure magic!', 'Snow-sational!'];
   showCard(`<div class="sheet">${chips()}<h2>${G.n === 25 ? 'Merry Christmas!' : words[G.n % words.length]}</h2>
     <div class="stars">${[1, 2, 3].map(j => `<span class="${j <= stars ? 'on' : ''}" style="animation-delay:${(.15 + j * .35).toFixed(2)}s">${IC.star}</span>`).join('')}</div>
@@ -2333,9 +2366,9 @@ function act(a, n, el) {
     case 'sfx': S.sfx = !S.sfx; A.setSfx(S.sfx); persist(); paintToggle(el, 'sfx'); break;
     case 'maker': showMaker(el.dataset); break;
     case 'mktab': bm.tab = el.dataset.id; A.swap(); paintMaker(); break;
-    case 'mkpick': bm.sp[bm.tab] = el.dataset.id; A.tink(el.dataset.id.charCodeAt(0)); paintMaker(1); break;
+    case 'mkpick': makerPick(el.dataset.kind, el.dataset.id); break;
     case 'mkdice': makerDice(); break;
-    case 'mkown': for (const K of BM.KINDS) if (!ownPart(K.k, bm.sp[K.k])) bm.sp[K.k] = BM.DEF[K.k]; paintMaker(1); break;
+    case 'mkown': for (const K of BM.KINDS) if (!ownPart(K.k, bm.sp[K.k])) bm.sp[K.k] = bm.had[K.k] || BM.DEF[K.k]; A.swap(); paintMaker(1); break;
     case 'mkbuy': buyPart(el); break;
     case 'mkmsg': bm.step = 2; drawMaker(); break;
     case 'mkback': bm.step = 1; drawMaker(); break;
@@ -2470,6 +2503,7 @@ addEventListener('keyup', e => { const k2 = e.key.toLowerCase(); if (k2 === 'arr
 addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(layout, 120); });
 document.addEventListener('visibilitychange', () => { A.suspend(document.hidden); if (document.hidden && G.inLevel && G.state !== 'paused') showPause(); });
 
+ov.addEventListener('scroll', gridFade, { capture: true, passive: true });
 addEventListener('hashchange', () => { if (readGift()) showGift(); }); // a gift link opened while the game is already running
 
 // ---------- loop & boot ----------
