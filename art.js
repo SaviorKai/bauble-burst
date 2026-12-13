@@ -3,8 +3,10 @@
 (() => {
 'use strict';
 const BB = window.BB = window.BB || {};
-const R = 22, D = 44, COLS = 11, ROWH = R * Math.sqrt(3), W = COLS * D, H = 800, TOP = 34;
+const R = 22, D = 44, COLS = 11, ROWH = R * Math.sqrt(3), W = COLS * D, TOP = 34;
+let H = 800; // the board's height grows on tall screens (see layout in game.js)
 Object.assign(BB, { R, D, COLS, ROWH, W, H, TOP, LX: W / 2, LY: H - 112 });
+BB.setH = h => { H = h; Object.assign(BB, { H, LY: H - 112 }); };
 const TAU = Math.PI * 2;
 
 // ---------- helpers ----------

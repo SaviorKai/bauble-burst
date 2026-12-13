@@ -2,11 +2,14 @@
 (() => {
 'use strict';
 const BB = window.BB, A = BB.audio, U = BB.util;
-const { R, D, COLS, ROWH, W, H, TOP, LX, LY } = BB;
-const TAU = Math.PI * 2, VIEWY = 508, SPEED = 1450, STEP = 4, HIT2 = (D * .8) ** 2, FLOOR = H - 52;
+const { R, D, COLS, ROWH, W, TOP, LX } = BB;
+// the board is always 11 baubles wide; its height grows to fill tall screens (800 to 1060 units), and everything
+// at the bottom (launcher, sack, campfire, snow) stays anchored to the bottom edge
+let { H, LY } = BB, VIEWY = 508, FLOOR = H - 52;
+const TAU = Math.PI * 2, SPEED = 1450, STEP = 4, HIT2 = (D * .8) ** 2;
 const NXT = { x: LX - 68, y: LY + 30 }, BIN = { x: 58, y: H - 92 };
 // the campfire freed reindeer gather round (reindeer doors): spots as [dx, dy] from the fire, front row first
-const CAMP_X = BIN.x + 8, CAMP_Y = BIN.y + 30, CAMP = [[-36, 0], [38, 2], [-23, -14], [25, -15], [-47, -9], [58, -7]];
+let CAMP_X = BIN.x + 8, CAMP_Y = BIN.y + 30; const CAMP = [[-36, 0], [38, 2], [-23, -14], [25, -15], [-47, -9], [58, -7]];
 const $ = s => document.querySelector(s);
 const cvs = $('#game'), ctx = cvs.getContext('2d'), board = $('#board'), ov = $('#overlay'), bgc = $('#bg');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -454,7 +457,7 @@ function drawRibbon() {
 }
 // a little tap you can feel on phones that can do it (Android); off in the Me tab
 const canBuzz = !!navigator.vibrate && matchMedia('(pointer: coarse)').matches;
-function buzz(p) { if (canBuzz && S.vib !== false && !G.sim) try { navigator.vibrate(p); } catch (e) { /* not allowed right now */ } }
+function buzz(p) { if (canBuzz && S.vib !== false && !G.sim && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) try { navigator.vibrate(p); } catch (e) { /* not allowed right now */ } }
 function wallHit(x, y) { A.bounce(); G.shake = Math.max(G.shake, 2.5); sparks(x, y, '#ffffff', 5, 160); }
 function land(s) {
   G.shot = null;
@@ -670,7 +673,7 @@ function release(rr, cc, w) {
 }
 // a big drop calls a reindeer: he dashes past along the bottom and tosses 2 baubles into your counter
 // as he goes by. Nothing to tap: it's a reward for the drop you just made.
-const DASH_Y = LY - 34; // he gallops along the top of the snow, and leaps clean over the launcher
+let DASH_Y = LY - 34; // he gallops along the top of the snow, and leaps clean over the launcher
 function dash(n = 8) {
   bump('dash');
   if (G.sim) { G.shots += 2; return; }
@@ -2662,8 +2665,20 @@ function showLast() {
 function hideLast() {
   G.outMode = false; rudCall.classList.remove('show'); starCall.classList.remove('show'); $('#starPow').classList.remove('out'); outBar.classList.remove('show');
 }
+// a card over the game always shows its buttons: if a short or narrow screen can't fit everything,
+// the nice-to-haves go first, least important first, until it fits
+const CARD_EXTRAS = ['.next-goal', '.rank-line', '.pay', '.soon-line', '.orn-win.part', '.orn-win small', '.best', '.chips'];
+function fitCard() {
+  const sh = bcard.querySelector('.sheet'); if (!sh) return;
+  sh.classList.remove('tight');
+  for (const sel of CARD_EXTRAS) {
+    if (sh.scrollHeight <= sh.clientHeight + 1) return;
+    if (sel === '.orn-win small') sh.classList.add('tight');
+    sh.querySelectorAll(sel).forEach(e => { e.style.display = 'none'; });
+  }
+}
 function showCard(html) {
-  hideBrief(); bcard.innerHTML = html; bcard.classList.add('show');
+  hideBrief(); bcard.innerHTML = html; bcard.classList.add('show'); fitCard();
   const f = bcard.querySelector('.btn.primary, .btn'); if (f) setTimeout(() => f.focus({ preventScroll: true }), 60);
 }
 function hideCard() { bcard.classList.remove('show'); }
@@ -2856,12 +2871,22 @@ function paintPow() {
   $('#rudCall span').textContent = { blitzy: 'Tap to blast', sleigh: 'Tap to sweep a row', elf: 'Tap to paint', goblin: 'Tap to gobble' }[G.hp];
 }
 let resizeT = 0;
+function setBoardH(h) {
+  if (h === H) return;
+  const dy = h - H; BB.setH(h); H = h; LY = BB.LY; FLOOR = H - 52; VIEWY = 508 + (H - 800) * .5;
+  NXT.y = LY + 30; BIN.y = H - 92; CAMP_Y = BIN.y + 30; DASH_Y = LY - 34;
+  // anything already standing on the snow moves down with it
+  for (const u of G.runners || []) { u.y += dy; if (u.ty != null) u.ty += dy; if (u.hy != null) u.hy += dy; }
+  if (G.L && G.state !== 'boot') G.scroll = scrollTarget();
+}
 function layout() {
   const wide = innerWidth >= 1000 && innerWidth > innerHeight * 1.15;
   document.body.classList.toggle('wide', wide);
   const pad = getComputedStyle($('#app')), px = p => parseFloat(pad[p]) || 0; // 10px a side, more around a notch
   const insY = px('paddingTop') + px('paddingBottom') - 20, insX = px('paddingLeft') + px('paddingRight') - 20;
   const availH = innerHeight - insY - (wide ? 24 : 80), availW = innerWidth - insX - (wide ? 2 * (250 + 28) + 24 : 20);
+  // as tall as the screen allows: a taller board just means a longer shot up the tree
+  setBoardH(Math.round(clamp(W * availH / availW, 800, 1060)));
   const kk = Math.max(.3, Math.min(availH / H, availW / W));
   const bw = Math.floor(W * kk), bh = Math.floor(H * kk);
   board.style.width = bw + 'px'; board.style.height = bh + 'px'; $('.hud').style.width = bw + 'px';
@@ -2875,6 +2900,7 @@ function layout() {
     c.getContext('2d').drawImage(im, 0, 0, w, w);
   }
   if (G.th) renderScenes();
+  if (bcard.classList.contains('show')) { bcard.querySelectorAll('.sheet [style*="display: none"]').forEach(e => { e.style.display = ''; }); fitCard(); }
 }
 
 // ---------- input ----------
