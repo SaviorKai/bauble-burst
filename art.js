@@ -100,6 +100,23 @@ function bauble(x, col) {
   x.save(); circ(x, 0, 0, r); x.clip(); motif(x, col, r); rimShade(x, r); x.restore();
   shine(x, r); cap(x, r);
 }
+// "Clear symbols": a bold shape on each colour, for anyone who finds the colours hard to tell apart
+const SYMS = ['heart', 'star', 'tree', 'moon', 'diamond', 'flake'];
+function symbol(x, i) {
+  x.save(); x.fillStyle = 'rgba(255,255,255,.95)'; x.strokeStyle = 'rgba(20,10,30,.55)'; x.lineWidth = 1.8; x.lineJoin = x.lineCap = 'round';
+  x.beginPath();
+  switch (SYMS[i]) {
+    case 'heart': x.moveTo(0, 8.5); x.bezierCurveTo(-11, 1, -10, -9, -4.6, -9); x.bezierCurveTo(-2, -9, -.6, -7.4, 0, -5.4); x.bezierCurveTo(.6, -7.4, 2, -9, 4.6, -9); x.bezierCurveTo(10, -9, 11, 1, 0, 8.5); break;
+    case 'star': star(x, 0, .5, 5, 10, 4.4); break;
+    case 'tree': x.moveTo(0, -10); x.lineTo(9, 7); x.lineTo(-9, 7); x.closePath(); break;
+    case 'moon': x.arc(0, 0, 9, .5, TAU - .5); x.arc(4.5, -1.2, 6.6, -1.75, 1.95, true); x.closePath(); break;
+    case 'diamond': x.moveTo(0, -10); x.lineTo(7.5, 0); x.lineTo(0, 10); x.lineTo(-7.5, 0); x.closePath(); break;
+    case 'flake': x.restore(); x.save(); x.strokeStyle = 'rgba(20,30,60,.8)'; x.lineWidth = 3.4; x.lineCap = 'round';
+      for (let k = 0; k < 3; k++) { x.save(); x.rotate(k * Math.PI / 3); x.beginPath(); x.moveTo(0, -9.5); x.lineTo(0, 9.5); x.moveTo(-3, -7); x.lineTo(0, -4.5); x.lineTo(3, -7); x.moveTo(-3, 7); x.lineTo(0, 4.5); x.lineTo(3, 7); x.stroke(); x.restore(); }
+      x.restore(); return;
+  }
+  x.stroke(); x.fill(); x.restore();
+}
 function iceCoat(x) {
   const r = R - .6;
   const g = x.createRadialGradient(-r * .3, -r * .35, 1, 0, 0, r);
@@ -659,6 +676,7 @@ BB.makeSprites = px => {
   const mk = fn => box(60, 60, 30, 30, fn);
   BB.spr = {
     b: BB.COLORS.map(col => mk(x => bauble(x, col))),
+    bs: BB.COLORS.map((col, i) => mk(x => { bauble(x, col); symbol(x, i); })),
     ice: mk(iceCoat), coal: mk(coal), deer: mk(deer), bell: mk(bell), star: mk(rainbow), bomb: mk(bomb), sleighB: mk(sleighB), goblin: mk(goblin), gob: mk(gobCell), elf: mk(elf),
     fxStar: box(24, 24, 12, 12, fxStar), fxFlake: box(24, 24, 12, 12, fxFlake),
     gift: GIFTS.map(gv => mk(x => gift(x, gv))),

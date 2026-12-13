@@ -40,6 +40,11 @@ const IC = {
   addsq: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg>',
   redo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v5h5"/></svg>',
 };
+IC.bolt = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.6 2.5 5.2 13.4h5.6l-1.4 8.1 8.4-10.9h-5.6z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>';
+IC.sym = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M7 11.5C3.4 9 3.6 5.6 5.4 5.1c1-.3 1.6.4 1.6 1 0-.6.6-1.3 1.6-1 1.8.5 2 3.9-1.6 6.4z"/><path d="M17 3.5l3.2 4.2L17 11.9l-3.2-4.2z"/><path d="M7 13.5l3.4 6H3.6z"/><circle cx="17" cy="16.5" r="3.2"/></svg>';
+IC.vib = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="8" y="3.5" width="8" height="17" rx="2"/><path d="M4.5 8.5v7M19.5 8.5v7M2 10.5v3M22 10.5v3"/></svg>';
+IC.share = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v11M7.5 8 12 3.5 16.5 8"/><path d="M5 12.5v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>';
+IC.brush = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 3.5c-3 1.2-7.6 5.6-9.6 8.4l1.9 1.9c2.8-2 7.2-6.6 8.4-9.6z"/><path d="M10.2 12.6c-2.4-.4-4.4 1.2-4.4 3.6 0 1.6-.8 2.6-2.3 3.2 3.6 1.4 8.6.6 8.6-3.9z"/></svg>';
 const goalIcon = g => (g === 'gifts' ? IC.gift : g === 'deer' ? IC.deer : IC.tree);
 // Jingle Coins: a gold coin with a little bell stamped on it
 IC.coin = '<svg viewBox="0 0 24 24" class="coin-ic" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#c98a12"/><circle cx="12" cy="11.2" r="9.6" fill="#ffd34d"/><circle cx="12" cy="11.2" r="7.4" fill="none" stroke="#e0a800" stroke-width="1.3"/><path d="M12 6.4c-2.4 0-3.3 2-3.3 4.1 0 1.8-.9 2.8-1.6 3.4h9.8c-.7-.6-1.6-1.6-1.6-3.4 0-2.1-.9-4.1-3.3-4.1z" fill="#c98a12"/><circle cx="12" cy="15.4" r="1.3" fill="#c98a12"/><ellipse cx="8.6" cy="7.4" rx="2" ry="1.2" fill="#fff6c8" opacity=".8" transform="rotate(-35 8.6 7.4)"/></svg>';
@@ -94,7 +99,7 @@ const SNOW = Array.from({ length: reduce ? 18 : 46 }, () => ({ x: Math.random() 
 
 // ---------- save ----------
 const KEY = 'baubleBurst.v1';
-const fresh = () => ({ un: 1, st: {}, best: {}, xp: 0, inv: { star: 1 }, sfx: true, mus: true, tot: {}, daily: { last: '', streak: 0 }, head: 0, ornSeen: {}, coins: 0, helpers: ['blitzy'], helper: 'blitzy', trails: ['glow'], trail: 'glow', skins: ['classic'], skin: 'classic', parts: [], gifts: [], made: null, mkSeen: 0, when: {}, ms: [{ s: 0, i: 0, base: 0, best: 0 }, { s: 1, i: 0, base: 0, best: 0 }] });
+const fresh = () => ({ un: 1, st: {}, best: {}, xp: 0, inv: { star: 1 }, sfx: true, mus: true, tot: {}, daily: { last: '', streak: 0 }, head: 0, ornSeen: {}, coins: 0, helpers: ['blitzy'], helper: 'blitzy', trails: ['glow'], trail: 'glow', skins: ['classic'], skin: 'classic', parts: [], gifts: [], made: null, mkSeen: 0, when: {}, sentN: 0, deco2: {}, decos: [], achv: {}, eco: 2, ms: [{ s: 0, i: 0, base: 0, best: 0 }, { s: 1, i: 0, base: 0, best: 0 }] });
 let S = fresh();
 // Players: each profile keeps its own save (doors, stars, missions, star baubles). Sound settings are shared.
 // A guest's progress lasts only while the game is open. The old single save goes to the first profile made.
@@ -134,6 +139,15 @@ function load(raw) {
   if (!Array.isArray(S.parts)) S.parts = []; if (!Array.isArray(S.gifts)) S.gifts = [];
   if (raw && raw.mkSeen == null) S.mkSeen = doorPartsWon();
   if (!S.when || typeof S.when !== 'object') S.when = {};
+  if (!S.deco2 || typeof S.deco2 !== 'object') S.deco2 = {}; if (!Array.isArray(S.decos)) S.decos = [];
+  if (!S.achv || typeof S.achv !== 'object') S.achv = {};
+  // coins were rebalanced: players from before get the difference for everything they'd already won, once
+  if (raw && raw.eco !== 2) {
+    let add = 0;
+    for (const [n, st] of Object.entries(S.st)) add += (15 + +n + 10 * st + (st === 3 ? 15 : 0)) - (10 + 5 * st + (st === 3 ? 10 : 0));
+    for (const m of S.ms) for (let i = 0; i < m.i; i++) add += 10 + 5 * Math.floor(i / 4);
+    S.eco = 2; if (add > 0) { S.coins += add; S.ecoGift = add; }
+  }
   S.sfx = PL.sfx !== false; S.mus = PL.mus !== false;
 }
 function persist() {
@@ -171,7 +185,7 @@ function checkMissions() {
   for (const m of S.ms) {
     const tgt = mTarget(m);
     if (mProg(m) >= tgt) {
-      const xp = 60 + 30 * Math.floor(m.i / 4), coins = 10 + 5 * Math.floor(m.i / 4);
+      const xp = 60 + 30 * Math.floor(m.i / 4), coins = mCoins(m);
       toast('Mission complete!', `${MDEF[mId(m)].l(tgt)} · +1 star bauble · +${coins} coins`);
       S.xp += xp; S.inv.star++; S.coins += coins; A.ready();
       m.i++; m.base = S.tot[mId(m)] || 0; m.best = 0;
@@ -179,6 +193,7 @@ function checkMissions() {
   }
   persist(); renderMissions(); hudStatic();
 }
+function mCoins(m) { return 20 + 10 * Math.floor(m.i / 4); }
 const RANKS = [[0, 'Snowflake Scout'], [150, 'Tinsel Trainee'], [450, 'Bauble Buffer'], [1000, 'Garland Guru'], [2000, 'Sleigh Mechanic'], [3500, 'Head Elf'], [6000, "Santa's Deputy"]];
 function rank() {
   let i = 0; while (i < RANKS.length - 1 && S.xp >= RANKS[i + 1][0]) i++;
@@ -187,9 +202,9 @@ function rank() {
 }
 
 // ---------- levels ----------
-function levelDef(n) {
+function levelDef(n, goal) {
   const cyc = ['clear', 'gifts', 'clear', 'deer', 'gifts', 'deer'];
-  const g = n === 25 ? 'gifts' : cyc[(n - 1) % 6];
+  const g = goal || (n === 25 ? 'gifts' : cyc[(n - 1) % 6]);
   const k = n <= 2 ? 3 : n <= 8 ? 4 : n <= 18 ? 5 : 6;
   const L = {
     n, g, k, theme: n === 25 ? 5 : (n - 1) % 6,
@@ -205,9 +220,33 @@ function levelDef(n) {
     eff: { 3: 5, 4: 4.4, 5: 3.7, 6: 3.2 }[k] * (1 + Math.min(n, 14) * .006) * (g === 'clear' ? .86 : 1),
     guide: n <= 10 ? 1e9 : Math.max(460, 1150 - n * 26),
   };
-  if (n === 25) Object.assign(L, { rows: 26, gifts: 12, k: 6, mask: 'arch', bells: 3 });
+  if (n === 25 && !goal) Object.assign(L, { rows: 26, gifts: 12, k: 6, mask: 'arch', bells: 3 });
   return L;
 }
+// ---- the Advent calendar opens one door a day, for everyone: door 14 on 14 December. Outside December every
+// door is open, so the game plays all year. A door you've already won always stays open. ----
+const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+let dayOver = LOCAL ? +new URLSearchParams(location.search).get('day') || 0 : 0; // dev only: ?day=14 pretends it's 14 December
+const clock = () => { const d = new Date(); return dayOver ? new Date(d.getFullYear(), 11, dayOver, d.getHours(), d.getMinutes(), d.getSeconds()) : d; };
+const openTo = () => { const d = clock(); return d.getMonth() === 11 ? Math.min(25, d.getDate()) : 25; };
+const dateOpen = n => n <= openTo();
+const canPlay = n => n === 26 ? chOpen() : n >= 1 && n <= 25 && (!!S.st[n] || (n <= S.un && dateOpen(n)));
+function opensTxt(n) {
+  const d = clock(), days = n - d.getDate();
+  if (days > 1) return `opens on ${n} December`;
+  const mins = Math.max(1, Math.ceil((new Date(d.getFullYear(), 11, n) - d) / 6e4)), h = Math.floor(mins / 60), m = mins % 60;
+  return h ? `opens in ${h}h ${m}m` : `opens in ${m} min`;
+}
+// ---- the daily challenge: a new tree every day, the same one for everyone, once you've won door 3 ----
+const chOpen = () => !!S.st[3];
+const chSeed = () => { let h = 2166136261; for (const ch of 'bauble' + dayKey()) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+const chToday = () => (S.ch && S.ch.day === dayKey() ? S.ch : { day: dayKey(), best: 0, wins: 0 });
+function chDef() {
+  const h = chSeed(), r = U.rng(h % 2147483646 + 1), base = 9 + Math.floor(r() * 12), g = ['clear', 'gifts', 'deer'][Math.floor(r() * 3)];
+  const L = levelDef(base, g);
+  return Object.assign(L, { ch: 1, theme: Math.floor(r() * 6), mask: ['full', 'arch', 'lanes', 'diamond'][Math.floor(r() * 4)], sym: r() < .5, seed: 1 + h % 900001 });
+}
+const doorLabel = (n = G.n) => n === 26 ? "Today's challenge" : `Door ${n}`;
 const TIPS = {
   1: ['Match 3 or more of a colour to pop them.'],
   2: ["Gifts hang in glass. Pop a bauble beside one, or drop it, to send it to Santa's sack.", 'Drop 8 or more at once and a reindeer dashes in with 2 extra baubles.'],
@@ -413,6 +452,9 @@ function drawRibbon() {
   }
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
 }
+// a little tap you can feel on phones that can do it (Android); off in the Me tab
+const canBuzz = !!navigator.vibrate && matchMedia('(pointer: coarse)').matches;
+function buzz(p) { if (canBuzz && S.vib !== false && !G.sim) try { navigator.vibrate(p); } catch (e) { /* not allowed right now */ } }
 function wallHit(x, y) { A.bounce(); G.shake = Math.max(G.shake, 2.5); sparks(x, y, '#ffffff', 5, 160); }
 function land(s) {
   G.shot = null;
@@ -544,7 +586,7 @@ function resolve(r, c, v) {
       const tot = popped + drops;
       const word = tot >= 34 ? 'Ho Ho Ho!' : tot >= 24 ? 'Festive!' : tot >= 16 ? 'Merry!' : tot >= 10 ? 'Jolly!' : '';
       if (word) { banner(word); A.combo(Math.min(8, Math.floor(tot / 4))); }
-      G.shake = Math.max(G.shake, Math.min(14, 2 + tot * .4));
+      G.shake = Math.max(G.shake, Math.min(14, 2 + tot * .4)); if (tot >= 3) buzz(Math.min(45, 6 + tot * 2));
       if (tot >= 12) G.freeze = Math.max(G.freeze, .07);
       bump('pop', popped); bumpMax('drop', drops);
       if (!wasReady && G.meter >= 100) blitzyReady();
@@ -654,7 +696,7 @@ function levelWon() {
   if (n) { G.score += n * 20; text(W / 2, 420, '+' + fmt(n * 20), 30, '#ffd166', 1.4); }
   trim(); G.left = 0; confetti(reduce ? 30 : 110);
 }
-function levelLost() { hideBrief(); hideLast(); hideCallout(); G.state = 'lost'; G.timer = 1; G.inLevel = false; A.lose(); banner('Out of baubles', '#ffb3c1'); }
+function levelLost() { hideBrief(); hideLast(); hideCallout(); G.state = 'lost'; G.lostRun = true; G.timer = 1; G.inLevel = false; A.lose(); banner('Out of baubles', '#ffb3c1'); }
 function startEncore() {
   G.state = 'encore'; G.encT = .45; G.sleigh = { x: -190, t: 0 }; A.jingle(18);
   if (G.shots > 0) toast("Santa's encore!", 'Spare baubles become fireworks: +150 each', true); // low, so Santa's sleigh stays in view
@@ -669,8 +711,29 @@ function updEncore(dt) {
   if (G.sleigh) { const s = G.sleigh; s.x += 360 * dt; s.t += dt; if (Math.random() < .7) part({ k: 'g', x: s.x - 40, y: 150 + Math.sin(s.t * 3) * 10 - 20, vx: rnd(-30, 0), vy: rnd(10, 60), g: 60, life: .9, sz: 18, img: BB.glow(['#ffd166', '#ffffff', '#ff9cf0'][Math.floor(Math.random() * 3)]) }); if (s.x > W + 240) G.sleigh = null; }
   if (G.shots <= 0 && !G.rockets.length && !G.sleigh && !G.fallers.length && !G.flyers.length && !G.runners.some(u => u.k === 'free' && !u.counted)) { G.state = 'done'; finish(); }
 }
+// Jingle Coins: every win pays for how well you played (your score against the door's 3-star mark; later doors
+// pay more), and the milestones pay extra: a door's first win, each new star, all three, and beating your best
+function payFor(n, stars, prev, best) {
+  const out = [['Score', Math.max(1, Math.round(Math.min(2, G.score / G.th3) * (10 + G.L.n * .6)))]];
+  if (!prev) out.push(['First win', 15 + n]);
+  if (stars > prev) out.push([stars - prev > 1 ? 'New stars' : 'New star', 10 * (stars - prev) + (stars === 3 ? 15 : 0)]);
+  else if (prev && G.score > best) out.push(['New best', Math.min(25, 5 + Math.round((G.score - best) / G.th3 * 40))]);
+  return out;
+}
+function finishChallenge() {
+  const stars = G.score >= G.th3 ? 3 : G.score >= G.th2 ? 2 : 1, c = chToday(), first = !c.wins, newBest = G.score > c.best;
+  const pay = [['Score', Math.max(1, Math.round(Math.min(2, G.score / G.th3) * (10 + G.L.n * .6)))]];
+  if (first) pay.push(["Today's first win", 25]); else if (newBest) pay.push(['New best', Math.min(25, 5 + Math.round((G.score - c.best) / G.th3 * 40))]);
+  S.ch = { day: c.day, best: Math.max(c.best, G.score), wins: c.wins + 1, stars: Math.max(c.stars || 0, stars) };
+  S.chN = (S.chN || 0) + (first ? 1 : 0);
+  bump('levels'); const xp = 30 + 15 * stars; S.xp += xp;
+  const coins = pay.reduce((a, p) => a + p[1], 0); S.coins += coins;
+  persist(); checkMissions(); updPlayer(); calMini(); checkAchv();
+  showWin(stars, xp, newBest, S.ch.best, null, coins, pay);
+}
 function finish() {
   G.inLevel = false;
+  if (G.n === 26) return finishChallenge();
   const n = G.n, stars = G.score >= G.th3 ? 3 : G.score >= G.th2 ? 2 : 1;
   const prev = S.st[n] || 0, best = S.best[n] || 0, newBest = G.score > best;
   const orn = !prev ? { n, gold: stars === 3 } : stars === 3 && prev < 3 ? { n, gold: true, up: true } : null;
@@ -680,11 +743,9 @@ function finish() {
   S.un = Math.max(S.un, Math.min(25, n + 1));
   bump('levels');
   const xp = 30 + 15 * stars; S.xp += xp;
-  // Jingle Coins are for progress, not grinding: a door pays out properly the first time you clear it
-  // and for each new star you earn on it; replaying a door you've already mastered pays just a little
-  const coins = (!prev ? 10 : 0) + 5 * Math.max(0, stars - prev) + (stars === 3 && prev < 3 ? 10 : 0) + (prev ? 2 : 0); S.coins += coins;
-  persist(); checkMissions(); updPlayer(); calMini();
-  showWin(stars, xp, newBest, Math.max(best, G.score), orn, coins);
+  const pay = payFor(n, stars, prev, best), coins = pay.reduce((a, p) => a + p[1], 0); S.coins += coins;
+  persist(); checkMissions(); updPlayer(); calMini(); checkAchv();
+  showWin(stars, xp, newBest, Math.max(best, G.score), orn, coins, pay);
 }
 // the leaderboard is everyone who plays on this browser (guests aren't saved, so they aren't on it)
 function board_() {
@@ -852,8 +913,9 @@ function update(dt) {
 let k = 1, dpr = 1, bgCache = null, railCache = null;
 function img(v) {
   const s = BB.spr;
-  if (v.pat && G.t < v.pat) return s.b[v.pc]; // the elf's paint hasn't reached this one yet
-  return v.t === 'b' ? s.b[v.c] : v.t === 'gift' ? s.gift[v.gv] : v.t === 'bomb' ? s[HP().spr] : s[v.t];
+  const bb = S.cb && s.bs ? s.bs : s.b;
+  if (v.pat && G.t < v.pat) return bb[v.pc]; // the elf's paint hasn't reached this one yet
+  return v.t === 'b' ? bb[v.c] : v.t === 'gift' ? s.gift[v.gv] : v.t === 'bomb' ? s[HP().spr] : s[v.t];
 }
 function drawCell(v, x, y, sc, rot) {
   if (v.t === 'deer' && !rot && !reduce) { // frozen reindeer shiver in little bursts
@@ -874,7 +936,7 @@ function drawB(b, x, y, s) {
     ctx.globalAlpha = .65; ctx.drawImage(BB.glow(b.sp === 'bomb' ? HP().glow : '#ffe08a'), x - z, y - z, 2 * z, 2 * z);
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   }
-  const im = b.sp === 'bomb' ? BB.spr[HP().spr] : b.sp ? BB.spr[b.sp] : BB.spr.b[b.c];
+  const im = b.sp === 'bomb' ? BB.spr[HP().spr] : b.sp ? BB.spr[b.sp] : (S.cb && BB.spr.bs ? BB.spr.bs : BB.spr.b)[b.c];
   ctx.drawImage(im, x - 30 * s, y - 30 * s, 60 * s, 60 * s);
 }
 function glowAt(col, x, y, z, a = 1) { ctx.globalAlpha = a; ctx.drawImage(BB.glow(col), x - z, y - z, 2 * z, 2 * z); }
@@ -1426,7 +1488,7 @@ function calMini() {
   const el = $('#calMini'); if (!el) return;
   const a = clamp(G.n - 2, 1, 20);
   el.innerHTML = Array.from({ length: 6 }, (_, i) => {
-    const n = a + i, st = S.st[n] || 0, cls = [st && 'done', n === G.n && 'cur', n > S.un && 'locked'].filter(Boolean).join(' ');
+    const n = a + i, st = S.st[n] || 0, cls = [st && 'done', n === G.n && 'cur', !canPlay(n) && 'locked'].filter(Boolean).join(' ');
     return `<i class="${cls}" style="--dc:${DOORC[levelDef(n).theme]}">${n}</i>`;
   }).join('');
   const stars = starsOf(S); setT('calSub', `${stars} / 75 stars`);
@@ -1434,7 +1496,7 @@ function calMini() {
 function hudStatic() {
   if (!G.L) return;
   calMini();
-  setT('lvNum', G.n); setT('lvName', G.th.name); setT('hLv', `Door ${G.n}`); setT('hName', G.th.name);
+  setT('lvNum', G.n === 26 ? '★' : G.n); setT('lvName', G.th.name); setT('hLv', G.n === 26 ? 'Challenge' : `Door ${G.n}`); setT('hName', G.th.name);
   setT('goalTxt', goalLong());
   const ic = goalIcon(G.L.g);
   if (_c.gic !== ic) { _c.gic = ic; $('#goalIc').innerHTML = ic; $('#hGoalIc').innerHTML = ic; }
@@ -1458,7 +1520,7 @@ function goalLong() {
 function missionsHTML() {
   return S.ms.map(m => {
     const id = mId(m), t = mTarget(m), p = clamp(mProg(m), 0, t);
-    return `<div class="mission"><div class="m-top"><span>${esc(MDEF[id].l(t))}</span><b>${fmt(p)}/${fmt(t)}</b></div><div class="bar"><i style="width:${(p / t * 100).toFixed(1)}%"></i></div><div class="m-rew">${IC.star}Star bauble ${IC.coin}${10 + 5 * Math.floor(m.i / 4)} coins</div></div>`;
+    return `<div class="mission"><div class="m-top"><span>${esc(MDEF[id].l(t))}</span><b>${fmt(p)}/${fmt(t)}</b></div><div class="bar"><i style="width:${(p / t * 100).toFixed(1)}%"></i></div><div class="m-rew">${IC.star}Star bauble ${IC.coin}${mCoins(m)} coins</div></div>`;
   }).join('');
 }
 function renderMissions() { const h = missionsHTML(); if (_c.ms !== h) { _c.ms = h; $('#missions').innerHTML = h; } }
@@ -1479,7 +1541,7 @@ function hideOv() { ov.classList.remove('show'); }
 function pauseGame() { if (!['paused', 'intro', 'done', 'lost', 'boot'].includes(G.state)) { G.prev = G.state; G.state = 'paused'; } }
 function resume() { hideOv(); if (G.state === 'paused') G.state = G.prev; }
 const toggles = () => `<div class="toggles"><button class="btn ${S.sfx ? '' : 'off'}" data-act="sfx">${IC.sound}Sound ${S.sfx ? 'on' : 'off'}</button><button class="btn ${S.mus ? '' : 'off'}" data-act="mus">${IC.music}Music ${S.mus ? 'on' : 'off'}</button>${fullBtn('btn')}</div>`;
-const chips = () => `<div class="chips"><span class="chip acc">Door ${G.n}</span><span class="chip">${esc(G.th.name)}</span></div>`;
+const chips = () => `<div class="chips"><span class="chip acc">${doorLabel()}</span><span class="chip">${esc(G.th.name)}</span></div>`;
 // ---------- install & full screen ----------
 // Android, Chrome and Edge hand us an install prompt to show when we like. iPhones and iPads don't, so there we
 // show the steps. The card sits under the Play button, never in the way; "Not now" hides it for a week, then for good.
@@ -1675,7 +1737,7 @@ async function sendBauble(share) {
   const url = giftURL(makerCode()); let how = '';
   if (share) { try { await navigator.share({ title: 'Bauble Burst', text: giftText(), url }); how = 'shared'; } catch (e) { if (e && e.name === 'AbortError') return; } }
   if (!how) how = await copyText(url) ? 'copied' : 'manual';
-  S.made = BM.clean(bm.sp); S.sentAt = Date.now(); bump('sent'); persist();
+  S.made = BM.clean(bm.sp); S.sentAt = Date.now(); bump('sent'); persist(); checkAchv();
   const to = BM.tidy(bm.t, BM.LIM.t); bm.step = 3; A.sweep();
   showOv(`<div class="sheet maker sent"><div class="mk-stage"><div class="mk-b fly" id="mkB">${BM.svg(bm.sp)}</div></div>
     <h2>${how === 'shared' ? 'It’s on its way!' : how === 'copied' ? 'Link copied!' : 'Here’s your link'}</h2>
@@ -1718,7 +1780,7 @@ function placeGift() {
   let i = S.gifts.findIndex(x => x.c === g.code); // opening the same link twice doesn't give you two
   if (i < 0) { i = S.gifts.push({ c: g.code }) - 1; S.when['g' + i] = Date.now(); }
   const id = 'g' + i; if (!S.deco[id]) S.deco[id] = freeSpot([150, 196]);
-  persist(); thanks = g; showHub('tree', { hung: id, quiet: 1 }); A.bell(); setTimeout(() => A.tink(4), 350);
+  persist(); checkAchv(); thanks = g; showHub('tree', { hung: id, quiet: 1 }); A.bell(); setTimeout(() => A.tink(4), 350);
 }
 
 // ---------- the hub: four tabs (Play, My Tree, Workshop, Me) ----------
@@ -1732,9 +1794,9 @@ const TABS = [{ id: 'play', l: 'Play' }, { id: 'tree', l: 'My Tree' }, { id: 'sh
 let hubTab = 'play';
 const tabI = id => TABS.findIndex(t => t.id === id);
 function tabBadge(id) {
-  if (id === 'play') return dailyAvail() ? '<i class="tb-dot" aria-label="present waiting"></i>' : '';
+  if (id === 'play') return dailyAvail() ? '<i class="tb-dot" aria-label="present waiting"></i>' : newDoor() ? '<i class="tb-dot" aria-label="a new door is open"></i>' : '';
   if (id === 'tree') { const n = unplaced().length; return n ? `<i class="tb-n" aria-label="${n} to hang">${n}</i>` : ''; }
-  if (id === 'shop') return canAfford() ? '<i class="tb-dot" aria-label="something to unlock"></i>' : '';
+  if (id === 'shop') return shopNew() ? '<i class="tb-dot" aria-label="something new to unlock"></i>' : '';
   return '';
 }
 function tabIcon(id) { const me = player(); return id === 'me' ? `<span class="tb-av" style="--av:${me.bg}">${me.ic}</span>` : TAB_IC[id]; }
@@ -1745,11 +1807,12 @@ function tabbarHTML() {
 function showHub(tab, opt = {}) {
   if (!player()) return PL.list.length ? showPlayers() : showEditor(null, true);
   pauseGame(); hideBrief(); if (!G.inLevel) hideCard(); closeStory(true);
-  const prev = hubTab; hubTab = tab || hubTab; if (hubTab !== 'tree') thanks = null;
+  const prev = hubTab; hubTab = tab || hubTab; if (hubTab !== 'tree') { thanks = null; decorOn = false; decorPrev = {}; }
+  if (S.ecoGift) { const g = S.ecoGift; delete S.ecoGift; persist(); setTimeout(() => toast('Coins rebalanced!', `+${fmt(g)} Jingle Coins for the doors and missions you'd already won`), 700); }
   const dir = Math.sign(tabI(hubTab) - tabI(prev));
   const pane = `<section class="hub-pane p-${hubTab} ${prev === hubTab && ov.querySelector('.hub') ? 'same' : ''}" role="tabpanel" style="--dx:${dir * 26}px">${{ play: playHTML, tree: treeHTML, shop: () => shopHTML(opt.just), me: meHTML }[hubTab](opt)}</section>`;
   // ✕ always leads somewhere sensible: back into the game you left, or home to the calendar
-  const close = G.inLevel ? `<button class="iconbtn hub-x" data-act="resume" aria-label="Back to door ${G.n}" title="Back to door ${G.n}">✕</button>`
+  const close = G.inLevel ? `<button class="iconbtn hub-x" data-act="resume" aria-label="Back to ${doorLabel().toLowerCase()}" title="Back to ${doorLabel().toLowerCase()}">✕</button>`
     : hubTab !== 'play' ? `<button class="iconbtn hub-x" data-act="tab" data-id="play" aria-label="Back to the calendar" title="Back to the calendar">✕</button>` : '';
   const hub = ov.classList.contains('show') && ov.querySelector('.hub');
   if (hub) { // keep the tab bar, so its highlight glides over to the new tab
@@ -1769,24 +1832,37 @@ function showHub(tab, opt = {}) {
   }
 }
 const showCalendar = () => showHub('play');
-const nextDoor = () => { let n = 1; while (n < S.un && S.st[n]) n++; return n; };
+// the newest door you can play today; if you've won them all, the one where you can still win the most stars
+const topOpen = () => Math.max(1, Math.min(S.un, openTo(), 25));
+const caughtUp = () => !!S.st[topOpen()];
+const nextDoor = () => {
+  const top = topOpen(); for (let n = 1; n <= top; n++) if (!S.st[n]) return n;
+  let b = top; for (let n = top; n >= 1; n--) if ((S.st[n] || 0) < (S.st[b] || 0)) b = n; return b;
+};
+// today's door is open and you haven't seen it yet
+const newDoor = () => { const t = openTo(); return t > 1 && canPlay(t) && !S.st[t] && S.seenDoor !== t; };
 // Play: the calendar, your stars and coins, today's present, and one big button
 function playHTML() {
+  const nx = nextDoor(); S.seenDoor = openTo();
   const doors = Array.from({ length: 25 }, (_, i) => {
-    const n = i + 1, L = levelDef(n), st = S.st[n] || 0, locked = n > S.un, cur = n === S.un && !st;
-    const cls = ['door', locked && 'locked', st && 'done', cur && 'cur', n === 25 && 'xmas'].filter(Boolean).join(' ');
-    return `<button class="${cls}" data-act="door" data-n="${n}" style="--dc:${DOORC[L.theme]}" aria-label="Door ${n}${locked ? ', locked' : st ? `, ${st} of 3 stars` : ''}"${locked ? ' aria-disabled="true"' : ''}>`
+    const n = i + 1, L = levelDef(n), st = S.st[n] || 0, locked = !canPlay(n), soon = locked && !dateOpen(n), cur = n === nx && !st && !locked;
+    const cls = ['door', locked && 'locked', soon && 'soon', st && 'done', cur && 'cur', n === 25 && 'xmas'].filter(Boolean).join(' ');
+    return `<button class="${cls}" data-act="door" data-n="${n}" style="--dc:${DOORC[L.theme]}" aria-label="Door ${n}${soon ? `, ${opensTxt(n)}` : locked ? ', locked' : st ? `, ${st} of 3 stars` : ''}"${locked ? ' aria-disabled="true"' : ''}>`
       + `<span class="in"><span class="ds">${[1, 2, 3].map(j => `<span class="${j <= st ? 'on' : ''}">${IC.star}</span>`).join('')}</span><small>${S.best[n] ? fmt(S.best[n]) : ''}</small></span>`
-      + `<span class="face"><span class="num">${n}</span><span class="gic">${goalIcon(L.g)}</span>${locked ? `<span class="lock">${IC.lock}</span>` : ''}</span></button>`;
+      + `<span class="face"><span class="num">${n}</span><span class="gic">${goalIcon(L.g)}</span>${locked ? `<span class="lock">${IC.lock}</span>` : ''}${soon && n === openTo() + 1 ? '<span class="soon-t">Tomorrow</span>' : ''}</span></button>`;
   }).join('');
-  const next = nextDoor();
-  const play = G.inLevel ? `<button class="btn primary play-next" data-act="resume">${IC.play}Back to door ${G.n}</button>`
-    : `<button class="btn primary play-next" data-act="door" data-n="${next}">${IC.play}Play door ${next}</button>`;
+  // one big button: the next door; once you've caught up, today's challenge (or a door with stars still to win)
+  const up = caughtUp(), c = chToday(), chN = chOpen() && !G.inLevel, chBig = up && chN && !c.wins;
+  const play = G.inLevel ? `<button class="btn primary play-next" data-act="resume">${IC.play}Back to ${G.n === 26 ? 'the challenge' : `door ${G.n}`}</button>`
+    : chBig ? `<button class="btn primary play-next" data-act="chal">${IC.bolt}Today's challenge</button>`
+    : `<button class="btn primary play-next" data-act="door" data-n="${nx}">${up ? IC.redo : IC.play}${up ? 'Replay' : 'Play'} door ${nx}</button>`;
+  const chBtn = chN && !chBig ? `<button class="btn ch-btn ${c.wins ? 'done' : ''}" data-act="chal" aria-label="Today's challenge${c.wins ? `, won today with ${fmt(c.best)}` : ''}" title="Today's challenge: a new tree every day">${IC.bolt}<span>${c.wins ? '✓' : 'Daily'}</span></button>` : '';
+  const soon = up && topOpen() < 25 && !G.inLevel ? `<p class="soon-line">Door ${topOpen() + 1} ${opensTxt(topOpen() + 1)}${chBig ? '' : c.wins ? ' · come back then' : ''}</p>` : '';
   const di = dailyInfo(), me = player();
   const gift = anyCleared() && !me.guest ? `<button class="pchip gift ${di.claimed ? 'done' : 'ready'}" data-act="daily" aria-label="${di.claimed ? `Daily present opened, ${di.streak}-day streak` : 'Open your daily present'}"><span class="gi">${giftSVG(GIFTS7[di.idx].gold)}</span>${di.claimed ? `🔥 ${di.streak}` : 'Present!'}</button>` : '';
   return `<div class="cal"><h1 class="title">Bauble Burst</h1>
     <div class="play-chips"><span class="pchip" title="Stars">${IC.star}${starsOf(S)}<small>/75</small></span><span class="pchip coin" title="Jingle Coins">${IC.coin}${fmt(S.coins)}</span>${gift}</div>
-    <div class="doors">${doors}</div>${play}<div class="inst-slot">${instCard()}</div></div>`;
+    <div class="doors">${doors}</div><div class="play-row">${play}${chBtn}</div>${soon}<div class="inst-slot">${instCard()}</div></div>`;
 }
 // Me: who you are, your numbers, sound, the leaderboard for this browser, and the grown-up buttons
 function meHTML() {
@@ -1800,8 +1876,9 @@ function meHTML() {
     <div class="me-card">${av(me, 'xl')}<div class="me-id"><h2>${esc(me.name)}</h2><p class="rank">${me.guest ? 'Guest · progress isn’t saved' : esc(rk.name)}</p>
       <div class="bar"><i style="width:${(rk.pct * 100).toFixed(1)}%"></i></div><small class="xp-t">${rk.next ? `${fmt(S.xp)} XP · ${fmt(rk.next)} to next rank` : `${fmt(S.xp)} XP · top rank!`}</small></div>
       ${me.guest ? '' : `<button class="iconbtn ed" data-act="editp" aria-label="Change name or icon" title="Change name or icon">✎</button>`}</div>
-    <div class="me-stats"><span>${IC.star}<b>${starsOf(S)}</b><small>stars</small></span><span>${IC.coin}<b>${fmt(S.coins)}</b><small>coins</small></span><span><em>🔥</em><b>${di.streak}</b><small>day streak</small></span><span><em>🎄</em><b>${have}</b><small>ornaments</small></span></div>
-    <div class="me-sec"><div class="me-tg">${toggleBtn('sfx')}${toggleBtn('mus')}${fullBtn('tgl')}</div></div>
+    <div class="me-stats"><span>${IC.star}<b>${starsOf(S)}</b><small>stars</small></span><span>${IC.coin}<b>${fmt(S.coins)}</b><small>coins</small></span><span><em>🔥</em><b>${di.streak}</b><small>streak</small></span><span><em>🎄</em><b>${have}</b><small>ornaments</small></span><span><em>💌</em><b>${S.tot.sent || 0}</b><small>sent</small></span></div>
+    ${achvHTML()}
+    <div class="me-sec"><div class="me-tg">${toggleBtn('sfx')}${toggleBtn('mus')}${toggleBtn('cb')}${canBuzz ? toggleBtn('vib') : ''}${fullBtn('tgl')}</div></div>
     ${lb.length ? `<div class="me-sec"><h3>${lb.length > 1 ? '🏆 Leaderboard on this browser' : 'Players'}</h3><div class="plist">${rows}</div></div>` : ''}
     <div class="inst-me">${instBtn()}</div>
     <button class="btn switchp" data-act="players"><span aria-hidden="true">⇆</span>Switch player</button>
@@ -1820,20 +1897,71 @@ function resetProgress(el) {
   A.whoosh(); showHub('play'); toast('A fresh start!', 'Door 1 is waiting for you');
 }
 // small sound / music toggles for the player panel
+const TGL = {
+  sfx: { nm: 'Sound', on: () => S.sfx, ic: () => IC.sound },
+  mus: { nm: 'Music', on: () => S.mus, ic: () => IC.music },
+  cb: { nm: 'Symbols', on: () => !!S.cb, ic: () => IC.sym, tip: 'Clear shapes on every colour' },
+  vib: { nm: 'Vibrate', on: () => S.vib !== false, ic: () => IC.vib },
+};
 function toggleBtn(k) {
-  const on = k === 'sfx' ? S.sfx : S.mus, nm = k === 'sfx' ? 'Sound' : 'Music';
-  return `<button class="tgl ${on ? '' : 'off'}" data-act="${k}" aria-pressed="${on}" title="${nm} ${on ? 'on' : 'off'}">${k === 'sfx' ? IC.sound : IC.music}<span>${nm}</span></button>`;
+  const t = TGL[k], on = t.on(), nm = t.nm;
+  return `<button class="tgl ${on ? '' : 'off'}" data-act="${k}" aria-pressed="${on}" title="${t.tip ? t.tip + ': ' : ''}${nm} ${on ? 'on' : 'off'}">${t.ic()}<span>${nm}</span></button>`;
 }
 function paintToggle(el, k) {
-  const on = k === 'sfx' ? S.sfx : S.mus, nm = k === 'sfx' ? 'Sound' : 'Music', ic = k === 'sfx' ? IC.sound : IC.music;
+  const t = TGL[k], on = t.on(), nm = t.nm, ic = t.ic();
   el.classList.toggle('off', !on); el.setAttribute('aria-pressed', on); el.title = `${nm} ${on ? 'on' : 'off'}`;
   el.innerHTML = el.classList.contains('tgl') ? `${ic}<span>${nm}</span>` : `${ic}${nm} ${on ? 'on' : 'off'}`;
+}
+// ---- collections: little goals across the whole game, each with a reward (some with a keepsake you can't get anywhere else) ----
+const goldN = () => Object.values(S.st).filter(v => v >= 3).length;
+const ACHV = [
+  { id: 'doors5', ic: '🚪', name: 'Door Opener', d: 'Win 5 doors', need: 5, p: () => Object.keys(S.st).length, coins: 50 },
+  { id: 'gold5', ic: '✨', name: 'Golden Touch', d: 'Make 5 ornaments golden', need: 5, p: goldN, coins: 100, keep: 'gold5' },
+  { id: 'sent3', ic: '💌', name: 'Pen Pal', d: 'Send 3 baubles to people', need: 3, p: () => S.tot.sent || 0, coins: 100, keep: 'sent3' },
+  { id: 'friends3', ic: '🎁', name: 'Loved', d: 'Hang 3 baubles from friends', need: 3, p: () => S.gifts.filter((_, i) => S.deco['g' + i]).length, coins: 100 },
+  { id: 'streak7', ic: '🔥', name: 'Every Day', d: 'Open presents 7 days in a row', need: 7, p: () => (S.daily && S.daily.streak) || 0, coins: 100, keep: 'streak7' },
+  { id: 'chal5', ic: '⚡', name: 'Challenger', d: 'Win 5 daily challenges', need: 5, p: () => S.chN || 0, coins: 150 },
+  { id: 'decor4', ic: '🎨', name: 'Decorator', d: 'Unlock 4 tree decorations', need: 4, p: () => S.decos.length, coins: 100, keep: 'decor4' },
+  { id: 'all25', ic: '🌟', name: 'Christmas Star', d: 'Win all 25 doors', need: 25, p: () => Object.keys(S.st).length, coins: 300, keep: 'all25' },
+  { id: 'gold25', ic: '👑', name: 'All That Glitters', d: 'Make all 25 ornaments golden', need: 25, p: goldN, coins: 500, keep: 'gold25' },
+];
+const prizeKeep = a => BB.KEEP.findIndex(k => k.prize === a);
+function checkAchv() {
+  if (!player() || G.sim) return;
+  let i = 0;
+  for (const a of ACHV) {
+    if (S.achv[a.id] || a.p() < a.need) continue;
+    S.achv[a.id] = Date.now(); S.coins += a.coins;
+    const kd = a.keep ? prizeKeep(a.keep) : -1;
+    if (kd >= 0) { S.when['k' + S.keeps.length] = Date.now(); S.keeps.push(kd); }
+    setTimeout(() => { toast(`${a.ic} ${a.name}!`, `${a.d} · +${a.coins} coins${kd >= 0 ? ` and the ${BB.KEEP[kd].name} for your tree` : ''}`); A.ready(); buzz([20, 50, 20]); }, 400 + i++ * 2600);
+  }
+  if (i) { persist(); updPlayer(); }
+}
+function achvHTML() {
+  const got = ACHV.filter(a => S.achv[a.id]).length;
+  return `<div class="me-sec achv"><h3>Collections <small>${got}/${ACHV.length}</small></h3><div class="ach-row">${ACHV.map(a => {
+    const p = Math.min(a.need, a.p()), done = !!S.achv[a.id];
+    return `<button class="ach ${done ? 'done' : ''}" data-act="achv" data-id="${a.id}" style="--p:${(p / a.need * 100).toFixed(0)}%" aria-label="${esc(a.name)}: ${esc(a.d)}${done ? ', complete' : `, ${p} of ${a.need}`}"><span>${a.ic}</span></button>`;
+  }).join('')}</div></div>`;
+}
+function showAchv(id) {
+  const a = ACHV.find(q => q.id === id), hub = ov.querySelector('.hub'); if (!a || !hub) return;
+  closeStory(true);
+  const p = Math.min(a.need, a.p()), done = !!S.achv[a.id], kd = a.keep ? prizeKeep(a.keep) : -1;
+  hub.insertAdjacentHTML('beforeend', `<div class="story-wrap" data-act="storyx"><div class="story ach-card ${done ? 'gold' : ''}" data-act="stay" role="dialog" aria-label="${esc(a.name)}">
+    <button class="iconbtn st-x" data-act="storyx" aria-label="Close">✕</button>
+    <div class="ach-big ${done ? 'done' : ''}" style="--p:${(p / a.need * 100).toFixed(0)}%"><span>${a.ic}</span></div>
+    ${done ? `<span class="st-tag gold">✓ Complete${onDay(S.achv[a.id])}</span>` : ''}<h2>${esc(a.name)}</h2><p class="st-from">${esc(a.d)}</p>
+    <div class="ach-prog"><div class="bar"><i style="width:${(p / a.need * 100).toFixed(1)}%"></i></div><b>${p}/${a.need}</b></div>
+    <div class="ach-rew"><span class="pz coin">${IC.coin}<i>${a.coins}</i></span>${kd >= 0 ? `<span class="pz keep gold">${BB.keepSVG(kd)}</span><small>${done ? 'You won' : 'Win'} the <b>${esc(BB.KEEP[kd].name)}</b>, a keepsake you can't get anywhere else</small>` : '<small>Jingle Coins to spend in the Workshop</small>'}</div></div></div>`);
+  A.whoosh();
 }
 // ---- daily present: one a day, a 7-day cycle of growing rewards; miss a day and the streak starts again ----
 const dayKey = (off = 0) => { const d = new Date(); d.setDate(d.getDate() + off); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const GIFTS7 = [
-  { star: 1, l: 'A star bauble' }, { coins: 15, l: '15 Jingle Coins' }, { star: 1, l: 'A star bauble' }, { head: 1, l: 'Helper head start', s: 'Your helper starts the next door fully charged' },
-  { coins: 25, l: '25 Jingle Coins' }, { star: 2, l: '2 star baubles' }, { star: 2, coins: 50, l: 'Golden present!', s: '2 star baubles and 50 Jingle Coins', gold: 1 },
+  { star: 1, coins: 10, l: 'A star bauble + 10 coins' }, { coins: 30, l: '30 Jingle Coins' }, { star: 1, coins: 10, l: 'A star bauble + 10 coins' }, { head: 1, coins: 10, l: 'Head start + 10 coins', s: 'Your helper starts the next door fully charged' },
+  { coins: 50, l: '50 Jingle Coins' }, { star: 2, coins: 10, l: '2 star baubles + 10 coins' }, { star: 2, coins: 100, l: 'Golden present!', s: '2 star baubles and 100 Jingle Coins', gold: 1 },
 ];
 function dailyInfo() {
   const d = S.daily || (S.daily = { last: '', streak: 0 }), today = dayKey();
@@ -1874,8 +2002,8 @@ function prizeWhere(g, keep) {
   return w.join(' ');
 }
 function nextKeep(gold) {
-  const pool = BB.KEEP.map((k, i) => i).filter(i => !!BB.KEEP[i].gold === !!gold);
-  return pool[S.keeps.filter(d => !!BB.KEEP[d].gold === !!gold).length % pool.length];
+  const pool = BB.KEEP.map((k, i) => i).filter(i => !BB.KEEP[i].prize && !!BB.KEEP[i].gold === !!gold);
+  return pool[S.keeps.filter(d => !BB.KEEP[d].prize && !!BB.KEEP[d].gold === !!gold).length % pool.length];
 }
 function showDaily() {
   pauseGame(); hideBrief();
@@ -1895,7 +2023,7 @@ function unwrap(el) {
   S.daily = { last: dayKey(), streak: info.day };
   if (g.star) S.inv.star += g.star; if (g.xp) S.xp += g.xp; if (g.coins) S.coins += g.coins; if (g.head) S.head = (S.head || 0) + 1;
   S.when['k' + S.keeps.length] = Date.now(); S.keeps.push(kd);
-  persist(); updPlayer(); calMini();
+  persist(); updPlayer(); calMini(); setTimeout(checkAchv, 1500);
   el.classList.add('shake'); A.rip();
   setTimeout(() => {
     el.classList.remove('shake'); el.classList.add('open'); A.unwrap();
@@ -1940,19 +2068,102 @@ const unplaced = () => {
 };
 // where a hook can go: inside the tree's outline, above the trunk (tree units: 300 x 380)
 function fitHook(x, y) { y = clamp(y, 62, 296); const hw = 12 + (y - 34) / 306 * 112; return [clamp(x, 150 - hw, 150 + hw), y]; }
-function treeSVG() {
+// ---- decorations for My Tree: lights, tinsel, snow, what's under it, and the room it stands in ----
+const DECOR = {
+  lMulti: { cat: 'lights', name: 'Fairy Lights', price: 0, cols: ['#ffd166', '#ff6b8a', '#7fd8ff', '#9dff9d', '#ffb0f0'] },
+  lWarm: { cat: 'lights', name: 'Warm White', price: 120, cols: ['#fff3c9', '#ffe1a1', '#ffd27a'] },
+  lIce: { cat: 'lights', name: 'Icicle Blue', price: 120, cols: ['#ffffff', '#bfe9ff', '#6fc8ff'] },
+  lCandy: { cat: 'lights', name: 'Candy Cane', price: 200, cols: ['#ff3b5c', '#ffffff'], big: 1 },
+  lChase: { cat: 'lights', name: 'Rainbow Chase', price: 350, cols: ['#ff5a6e', '#ffb347', '#ffe066', '#7dff9a', '#5cc8ff', '#c79bff'], chase: 1, big: 1 },
+  tGold: { cat: 'tinsel', name: 'Gold Garland', price: 0 },
+  tSilver: { cat: 'tinsel', name: 'Silver Tinsel', price: 100 },
+  tBeads: { cat: 'tinsel', name: 'Ruby Beads', price: 180 },
+  tPop: { cat: 'tinsel', name: 'Popcorn String', price: 250 },
+  sLight: { cat: 'snow', name: 'A Little Snow', price: 0 },
+  sDeep: { cat: 'snow', name: 'Snowy Branches', price: 150 },
+  sFall: { cat: 'snow', name: 'Falling Snow', price: 250 },
+  uNone: { cat: 'under', name: 'Nothing', price: 0 },
+  uGifts: { cat: 'under', name: 'Presents', price: 200 },
+  uTrain: { cat: 'under', name: 'Toy Train', price: 400 },
+  bNight: { cat: 'room', name: 'Starry Night', price: 0 },
+  bRoom: { cat: 'room', name: 'Cosy Room', price: 250 },
+  bWindow: { cat: 'room', name: 'Snowy Window', price: 350 },
+  bAurora: { cat: 'room', name: 'Northern Lights', price: 500 },
+};
+const DCATS = [{ id: 'lights', l: 'Lights' }, { id: 'tinsel', l: 'Tinsel' }, { id: 'snow', l: 'Snow' }, { id: 'under', l: 'Under it' }, { id: 'room', l: 'Room' }];
+const DDEF = { lights: 'lMulti', tinsel: 'tGold', snow: 'sLight', under: 'uNone', room: 'bNight' };
+const ownDecor = id => !DECOR[id].price || S.decos.includes(id);
+let decorOn = false, decorCat = 'lights', decorPrev = {};
+const curDecor = () => Object.assign({}, DDEF, S.deco2, decorPrev);
+const GARLANDS = ['M108 110 Q150 132 192 104', 'M86 164 Q150 194 214 160', 'M68 218 Q150 250 232 214', 'M48 284 Q150 316 252 280'];
+function roomSVG(id) {
+  if (id === 'bRoom') return `<defs><pattern id="wp" width="22" height="22" patternUnits="userSpaceOnUse"><rect width="22" height="22" fill="#6e1a26"/><rect width="11" height="22" fill="#7a2130"/><circle cx="16.5" cy="11" r="1.6" fill="#d9a441" opacity=".55"/></pattern>
+    <linearGradient id="fl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a5634"/><stop offset="1" stop-color="#5a3420"/></linearGradient></defs>
+    <rect x="0" y="0" width="300" height="380" rx="18" fill="url(#wp)"/><rect x="0" y="330" width="300" height="50" fill="url(#fl)"/><path d="M0 330H300" stroke="#3b2214" stroke-width="3"/>
+    <g stroke="#3b2214" stroke-width="1" opacity=".5"><path d="M40 330v50M110 330v50M190 330v50M262 330v50"/></g>
+    <g transform="translate(22 40)"><path d="M0 0h20v26l9 8-8 7-21-13z" fill="#e8173f"/><rect x="-2" y="-6" width="24" height="9" rx="3" fill="#fff"/></g>
+    <g transform="translate(256 52)"><path d="M0 0h20v26l9 8-8 7-21-13z" fill="#1f9d55"/><rect x="-2" y="-6" width="24" height="9" rx="3" fill="#fff"/></g>
+    <rect x="0" y="0" width="300" height="380" rx="18" fill="url(#tglow)" opacity=".9"/>`;
+  if (id === 'bWindow') return `<defs><linearGradient id="nw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1840"/><stop offset="1" stop-color="#2a4f8f"/></linearGradient></defs>
+    <rect x="0" y="0" width="300" height="380" rx="18" fill="#2b1d3a"/>
+    <path d="M38 300V96a112 82 0 0 1 224 0v204z" fill="url(#nw)" stroke="#e9ddc4" stroke-width="9"/>
+    <path d="M150 16v284M38 170h224M38 240h224" stroke="#e9ddc4" stroke-width="5"/>
+    <g fill="#fff">${Array.from({ length: 26 }, (_, i) => `<circle cx="${50 + (i * 73) % 200}" cy="${40 + (i * 47) % 250}" r="${(1 + i % 3 * .6).toFixed(1)}" opacity=".85"/>`).join('')}</g>
+    <path d="M44 300c30-14 60-10 106-14s90 4 106 14z" fill="#f4f8ff"/><rect x="26" y="296" width="248" height="12" rx="3" fill="#d8ccb2"/>
+    <rect x="0" y="330" width="300" height="50" fill="#3a2a22"/>`;
+  if (id === 'bAurora') return `<defs><linearGradient id="ask" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#040a1f"/><stop offset="1" stop-color="#0c2b3f"/></linearGradient>
+    <linearGradient id="ab1" x1="0" x2="1"><stop offset="0" stop-color="#5cffc4" stop-opacity="0"/><stop offset=".5" stop-color="#5cffc4" stop-opacity=".55"/><stop offset="1" stop-color="#7c5cff" stop-opacity="0"/></linearGradient>
+    <linearGradient id="ab2" x1="0" x2="1"><stop offset="0" stop-color="#ff6ad5" stop-opacity="0"/><stop offset=".55" stop-color="#7c5cff" stop-opacity=".45"/><stop offset="1" stop-color="#5cffc4" stop-opacity="0"/></linearGradient></defs>
+    <rect x="0" y="0" width="300" height="380" rx="18" fill="url(#ask)"/>
+    <path class="aur a" d="M-20 120C60 40 120 160 200 70S300 60 330 40V110C280 140 230 110 190 150S70 120-20 190z" fill="url(#ab1)"/>
+    <path class="aur b" d="M-20 70C70 20 140 120 220 40S300 10 330 0V60C270 90 240 70 200 110S60 80-20 140z" fill="url(#ab2)"/>
+    <g fill="#fff">${Array.from({ length: 22 }, (_, i) => `<circle cx="${(i * 97) % 300}" cy="${12 + (i * 59) % 200}" r="${(.8 + i % 3 * .5).toFixed(1)}" opacity=".8"/>`).join('')}</g>
+    <path d="M0 336c60-14 120-8 160-4s100 6 140-4v52H0z" fill="#e8f2ff"/>`;
+  return '';
+}
+function underSVG(id) {
+  const box = (x, y, w, h, c, r) => `<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2.5" fill="${c}"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2.5" fill="url(#gsh2)"/><rect x="${x + w / 2 - 3}" y="${y}" width="6" height="${h}" fill="${r}"/><rect x="${x}" y="${y + h / 2 - 3}" width="${w}" height="6" fill="${r}"/><path d="M${x + w / 2} ${y}c-6-9-15-8-13-2 2 4 13 2 13 2zm0 0c6-9 15-8 13-2-2 4-13 2-13 2z" fill="${r}"/></g>`;
+  const defs = '<defs><linearGradient id="gsh2" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient></defs>';
+  if (id === 'uGifts') return defs + box(62, 330, 44, 32, '#c8102e', '#ffd257') + box(104, 340, 30, 22, '#2f7ff0', '#ffffff') + box(172, 336, 38, 26, '#1f9d55', '#ff5a6e') + box(206, 326, 34, 36, '#f2b705', '#c8102e');
+  if (id === 'uTrain') {
+    const car = (x, c) => `<rect x="${x}" y="338" width="34" height="18" rx="3" fill="${c}"/><rect x="${x + 4}" y="341" width="26" height="6" rx="2" fill="rgba(255,255,255,.25)"/><circle cx="${x + 8}" cy="358" r="5" fill="#222"/><circle cx="${x + 26}" cy="358" r="5" fill="#222"/><circle cx="${x + 8}" cy="358" r="2" fill="#ffd166"/><circle cx="${x + 26}" cy="358" r="2" fill="#ffd166"/>`;
+    return `<path d="M20 364H280" stroke="#6b4a2f" stroke-width="3"/><g stroke="#4a3220" stroke-width="2">${Array.from({ length: 13 }, (_, i) => `<path d="M${24 + i * 20} 361v6"/>`).join('')}</g>
+      <g class="train">${car(40, '#2f7ff0')}${car(78, '#1f9d55')}
+      <g><rect x="116" y="330" width="44" height="26" rx="3" fill="#c8102e"/><rect x="142" y="318" width="18" height="16" rx="2" fill="#c8102e"/><rect x="145" y="321" width="12" height="8" rx="1.5" fill="#bfe9ff"/>
+      <rect x="120" y="322" width="8" height="10" fill="#333"/><path d="M116 356h-6l6-8z" fill="#ffd166"/><circle cx="126" cy="358" r="6" fill="#222"/><circle cx="148" cy="358" r="6" fill="#222"/><circle cx="126" cy="358" r="2.4" fill="#ffd166"/><circle cx="148" cy="358" r="2.4" fill="#ffd166"/>
+      <circle class="puff" cx="124" cy="314" r="5" fill="#fff" opacity=".8"/></g></g>`;
+  }
+  return '';
+}
+function garlandSVG(id) {
+  const P = GARLANDS.map(d => `<path d="${d}"/>`).join('');
+  if (id === 'tSilver') return `<g fill="none" stroke="#eef4ff" stroke-width="4.2" stroke-dasharray="1.2 1.6" opacity=".9">${P}</g><g fill="none" stroke="#9fb6d8" stroke-width="1" opacity=".8">${P}</g>`;
+  if (id === 'tBeads') return `<g fill="none" stroke="#e8173f" stroke-width="5" stroke-linecap="round" stroke-dasharray="0 7.5">${P}</g><g fill="none" stroke="#ff9aae" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="0 7.5" transform="translate(-.8 -.8)">${P}</g>`;
+  if (id === 'tPop') return `<g fill="none" stroke="#fff6e0" stroke-width="5" stroke-linecap="round" stroke-dasharray="0 14">${P}</g><g fill="none" stroke="#d81e3c" stroke-width="4.4" stroke-linecap="round" stroke-dasharray="0 14" stroke-dashoffset="7">${P}</g>`;
+  return `<g fill="none" stroke="#ffd166" stroke-width="1.6" opacity=".55">${P}</g>`;
+}
+function snowSVG(id) {
+  const tips = '<g fill="#fff" opacity=".85"><path d="M96 120 H120 L112 126 L104 122 Z"/><path d="M70 200 H98 L88 207 L78 203 Z"/><path d="M44 284 H74 L62 291 L52 287 Z"/><path d="M180 120 H204 L196 125 L188 123 Z"/><path d="M202 200 H230 L220 206 L210 204 Z"/><path d="M226 284 H256 L244 290 L234 287 Z"/></g>';
+  if (id === 'sLight') return tips;
+  const caps = `<g fill="#f6fbff"><path d="M150 34 L135 58 Q150 52 165 58 Z"/><path d="M96 120 H204 L196 128 Q176 120 160 128 Q140 120 122 129 Q110 122 96 120Z"/>
+    <path d="M70 200 H230 L222 209 Q200 199 180 210 Q158 200 140 210 Q118 200 98 209 Q84 201 70 200Z"/><path d="M44 284 H256 L246 293 Q222 283 198 294 Q174 284 150 294 Q126 284 102 294 Q78 284 56 293Z"/>
+    <path d="M20 340 H280 L268 334 Q240 328 210 334 Q180 326 150 334 Q120 326 90 334 Q60 328 32 334Z"/></g>`;
+  if (id === 'sDeep') return caps;
+  return caps + `<g class="fall" fill="#fff">${Array.from({ length: 24 }, (_, i) => `<circle cx="${(i * 37 + 11) % 290 + 5}" cy="${(i * 53) % 360}" r="${(1.2 + i % 3 * .5).toFixed(1)}" style="animation-delay:${(-i * .61 % 9).toFixed(2)}s;animation-duration:${(7 + i % 5).toFixed(1)}s"/>`).join('')}</g>`;
+}
+function treeSVG(dec = curDecor()) {
   const lights = [[118, 116], [150, 122], [182, 112], [100, 170], [134, 178], [170, 176], [204, 166], [84, 226], [118, 236], [160, 236], [200, 230], [222, 222], [64, 292], [100, 300], [140, 302], [182, 300], [220, 294], [246, 286]];
-  const lc = ['#ffd166', '#ff6b8a', '#7fd8ff', '#9dff9d', '#ffb0f0'];
-  return `<svg class="tree-bg" viewBox="0 0 300 380" aria-hidden="true">
+  const L = DECOR[dec.lights] || DECOR.lMulti, lc = L.cols, lr = L.big ? 4 : 3.2;
+  return `<svg class="tree-bg" viewBox="0 0 300 380" aria-hidden="true">${roomSVG(dec.room)}
     <defs><linearGradient id="tg" x1="0" x2="1"><stop offset="0" stop-color="#1b6a3a"/><stop offset=".55" stop-color="#2b8f50"/><stop offset="1" stop-color="#145028"/></linearGradient>
       <radialGradient id="tglow"><stop offset="0" stop-color="#ffd98a" stop-opacity=".35"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient></defs>
     <circle cx="150" cy="200" r="190" fill="url(#tglow)"/>
     <ellipse cx="150" cy="362" rx="125" ry="12" fill="rgba(0,0,0,.35)"/>
     <rect x="136" y="326" width="28" height="36" rx="3" fill="#6b3d1f"/><rect x="136" y="326" width="10" height="36" fill="#7f4a26"/>
     <path d="M150 34 L96 120 H120 L70 200 H98 L44 284 H74 L20 340 H280 L226 284 H256 L202 200 H230 L180 120 H204 Z" fill="url(#tg)" stroke="#0f3d20" stroke-width="2" stroke-linejoin="round"/>
-    <g fill="#fff" opacity=".85"><path d="M96 120 H120 L112 126 L104 122 Z"/><path d="M70 200 H98 L88 207 L78 203 Z"/><path d="M44 284 H74 L62 291 L52 287 Z"/><path d="M180 120 H204 L196 125 L188 123 Z"/><path d="M202 200 H230 L220 206 L210 204 Z"/><path d="M226 284 H256 L244 290 L234 287 Z"/></g>
-    <g fill="none" stroke="#ffd166" stroke-width="1.6" opacity=".55"><path d="M108 110 Q150 132 192 104"/><path d="M86 164 Q150 194 214 160"/><path d="M68 218 Q150 250 232 214"/><path d="M48 284 Q150 316 252 280"/></g>
-    ${lights.map(([x, y], i) => `<circle class="tl" cx="${x}" cy="${y}" r="3.2" fill="${lc[i % 5]}" style="animation-delay:${(i * .37 % 2.2).toFixed(2)}s"/>`).join('')}
+    ${snowSVG(dec.snow)}${garlandSVG(dec.tinsel)}
+    <g class="${L.chase ? 'chase' : ''}">${lights.map(([x, y], i) => `<circle class="tl" cx="${x}" cy="${y}" r="${lr}" fill="${lc[i % lc.length]}" style="animation-delay:${(L.chase ? i * .12 : i * .37 % 2.2).toFixed(2)}s"/>`).join('')}</g>
+    ${underSVG(dec.under)}
     ${S.deco[25] ? '' : '<path class="top-ghost" d="M150 4l5 10.5 11.5 1.6-8.3 8 2 11.4L150 30l-10.2 5.5 2-11.4-8.3-8 11.5-1.6z"/>'}
   </svg>`;
 }
@@ -1979,14 +2190,91 @@ function treeHTML(opt = {}) {
   const tray = un.map(id => `<button class="torn ${ornCls(id)} ${(seen[id] || 0) < lvOf(id) ? 'new' : ''}" data-n="${id}" aria-label="${esc(ornName(id))}. Drag it onto the tree, or tap it and then tap the tree">${ornArt(id)}</button>`).join('');
   const cap = thanks ? `<b>${esc(thanks.f ? thanks.f + '’s bauble' : 'Your bauble')}</b> is on your tree!` : have || S.keeps.length || S.gifts.length ? '' : 'Clear a door to earn your first ornament';
   const nk = S.keeps.length, ng = S.gifts.length;
-  return `<div class="sheet mytree"><h2>My Tree</h2>
-    <p class="sub"><b>${have}</b> of 25 ornaments${gold ? ` · <b class="gld">${gold} golden</b>` : ''}${nk ? ` · <b>${nk}</b> keepsake${nk > 1 ? 's' : ''}` : ''}${ng ? ` · <b>${ng}</b> from friends` : ''}</p>
+  const head = `<div class="tree-head"><h2>My Tree</h2>${decorOn ? `<button class="btn primary dec-b" data-act="decdone">Done</button>`
+    : `<button class="iconbtn snap-b" data-act="snap" aria-label="Share a picture of your tree" title="Share a picture of your tree">${IC.share}</button><button class="btn dec-b" data-act="decor">${IC.brush}Decorate</button>`}</div>`;
+  return `<div class="sheet mytree ${decorOn ? 'decorating' : ''}">${head}
+    <p class="sub">${decorOn ? 'Try anything on. Coins only to keep it' : `<b>${have}</b> of 25 ornaments${gold ? ` · <b class="gld">${gold} golden</b>` : ''}${nk ? ` · <b>${nk}</b> keepsake${nk > 1 ? 's' : ''}` : ''}${ng ? ` · <b>${ng}</b> from friends` : ''}`}</p>
     <div class="tree-box" id="treeBox">${treeSVG()}${items.join('')}</div>
-    <p class="orn-cap" aria-live="polite">${cap}</p>
+    ${decorOn ? decorTray() : `<p class="orn-cap" aria-live="polite">${cap}</p>
     ${thanks ? `<div class="row thanks"><button class="btn primary" data-act="door" data-n="${nextDoor()}">${IC.play}Play door ${nextDoor()}</button><button class="btn" data-act="maker" data-to="${esc(thanks.f)}">${thanks.f ? 'Send one back' : 'Make one to send'}</button></div>`
       : `<button class="btn send-b" data-act="maker">${giftSVG()}<b>Send a bauble</b>${newParts() ? `<span class="sb-new">${newParts()} new</span>` : ''}</button>`}
     <div class="orn-box ${un.length ? '' : 'empty'}" id="ornBox"><div class="ob-h"><b>Ornament box</b>${un.length ? `<span class="ob-n">${un.length} to hang</span><button class="linkbtn" data-act="autohang">Hang them for me</button>` : '<span class="ob-n">empty</span>'}</div>
-      ${un.length ? `<div class="tray">${tray}</div>` : ''}</div></div>`;
+      ${un.length ? `<div class="tray">${tray}</div>` : ''}</div>`}</div>`;
+}
+// decorating: a row of kinds, a row of things to try on the tree, and the one thing to do with whichever you tapped
+const decorArt = id => {
+  const d = DECOR[id], c = d.cat;
+  if (c === 'lights') return `<svg viewBox="0 0 60 40"><path d="M2 12Q30 30 58 10" fill="none" stroke="#1d5a34" stroke-width="1.6"/>${[8, 19, 30, 41, 52].map((x, i) => `<circle class="tl" cx="${x}" cy="${12 + Math.sin(x / 60 * Math.PI) * 9}" r="${d.big ? 4.6 : 3.8}" fill="${d.cols[i % d.cols.length]}" style="animation-delay:${(i * (d.chase ? .12 : .4)).toFixed(2)}s"/>`).join('')}</svg>`;
+  if (c === 'tinsel') return `<svg viewBox="0 0 60 40"><rect width="60" height="40" rx="6" fill="#1f7a46"/>${garlandSVG(id).replace(/<path d="[^"]*"\/>/g, '<path d="M2 12Q30 34 58 12"/>')}</svg>`;
+  if (c === 'snow') return `<svg viewBox="0 0 300 380" class="dz"><path d="M150 34 L96 120 H120 L70 200 H98 L44 284 H74 L20 340 H280 L226 284 H256 L202 200 H230 L180 120 H204 Z" fill="#2b8f50"/>${snowSVG(id)}</svg>`;
+  if (c === 'under') return id === 'uNone' ? '<svg viewBox="0 0 60 40"><path d="M14 34h32" stroke="rgba(255,255,255,.35)" stroke-width="2" stroke-linecap="round"/></svg>' : `<svg viewBox="20 300 260 72">${underSVG(id)}</svg>`;
+  return id === 'bNight' ? `<svg viewBox="0 0 300 380"><rect width="300" height="380" rx="18" fill="#10183a"/>${[[60, 80], [220, 60], [150, 150], [90, 240], [240, 220]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7" fill="#fff"/>`).join('')}</svg>` : `<svg viewBox="0 0 300 380">${roomSVG(id).replace(/id="(\w+)"/g, 'id="$1t"').replace(/url\(#(\w+)\)/g, (m, a) => a === 'tglow' ? 'url(#tglow)' : `url(#${a}t)`)}</svg>`;
+};
+function decorTray() {
+  const dec = curDecor(), sel = decorPrev[decorCat] || dec[decorCat];
+  const cats = DCATS.map(c => `<button role="tab" class="${c.id === decorCat ? 'on' : ''}" aria-selected="${c.id === decorCat}" data-act="dcat" data-id="${c.id}">${c.l}</button>`).join('');
+  const tiles = Object.entries(DECOR).filter(([, d]) => d.cat === decorCat).map(([id, d]) => {
+    const own = ownDecor(id), on = (S.deco2[decorCat] || DDEF[decorCat]) === id;
+    return `<button class="dt ${id === sel ? 'sel' : ''} ${own ? '' : 'locked'}" data-act="dsel" data-id="${id}" aria-pressed="${id === sel}" aria-label="${esc(d.name)}${on ? ', in use' : own ? '' : `, ${d.price} coins`}"><span class="dt-art ${decorCat}">${decorArt(id)}</span><b>${esc(d.name)}</b>${on ? '<span class="wt-on" aria-hidden="true">✓</span>' : own ? '' : `<span class="wt-p">${IC.coin}${d.price}</span>`}</button>`;
+  }).join('');
+  const d = DECOR[sel], own = ownDecor(sel);
+  const act = own ? `<span class="hc-on">✓ On your tree</span>`
+    : `<span class="dc-need">${S.coins >= d.price ? 'Keep it on your tree?' : `${fmt(d.price - S.coins)} more coins needed`}</span><button class="btn buy ${S.coins >= d.price ? 'primary' : 'short'}" data-act="dbuy" data-id="${sel}" aria-label="Unlock ${esc(d.name)} for ${d.price} coins">${IC.coin}${d.price}</button>`;
+  return `<div class="decor"><div class="dc-cats" role="tablist">${cats}</div><div class="dc-items">${tiles}</div>
+    <div class="dc-act"><b>${esc(d.name)}</b>${act}<span class="wallet" id="wallet">${IC.coin}<b>${fmt(S.coins)}</b></span></div></div>`;
+}
+function decorMode(on) {
+  decorOn = on; decorPrev = {}; treeSel = 0;
+  if (on) A.whoosh(); else A.swap();
+  showHub('tree', { quiet: 1 });
+}
+function decorPick(id) {
+  const d = DECOR[id];
+  if (ownDecor(id)) { S.deco2[d.cat] = id; delete decorPrev[d.cat]; persist(); A.tink(5); }
+  else { decorPrev[d.cat] = id; A.click(); }
+  showHub('tree', { quiet: 1 });
+}
+function decorBuy(el) {
+  const id = el.dataset.id, d = DECOR[id]; if (!d || ownDecor(id)) return;
+  if (S.coins < d.price) { restart(el.closest('.dc-act'), 'nope'); A.thunk(); return; }
+  const before = S.coins; S.coins -= d.price; S.decos.push(id); S.deco2[d.cat] = id; delete decorPrev[d.cat]; persist();
+  flyCoins($('#wallet'), $('#treeBox'), 10); countTo($('#wallet b'), before, S.coins); buzz([15, 40, 25]);
+  setTimeout(() => { A.buy(); showHub('tree', { quiet: 1 }); const b = $('#treeBox'); restart(b, 'glowup'); checkAchv(); }, 620);
+}
+// a picture of your tree to share: the tree as it is, with every ornament on it, your name and your stars
+async function shareTree(el) {
+  const me = player(), box = $('#treeBox'); if (!box) return;
+  el.disabled = true;
+  try {
+    const parts = [...box.querySelectorAll('.orn')].map(o => {
+      const x = parseFloat(o.style.left) * 3, y = parseFloat(o.style.top) * 3.8, n = oid(o.dataset.n), w = n === 25 ? 57 : isGift(n) ? 45 : isKeep(n) ? 33 : 39;
+      const gold = ornGold(n) && !isKeep(n) ? ' style="filter:sepia(.9) saturate(2.6) brightness(1.12) hue-rotate(-8deg)"' : '';
+      return `<svg x="${(x - w / 2).toFixed(1)}" y="${y.toFixed(1)}" width="${w}" height="${w * 1.25}" viewBox="0 0 ${isGift(n) ? '100 125' : '40 50'}"><g${gold}>${ornArt(n).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g></svg>`;
+    }).join('');
+    const tree = treeSVG().replace(/^<svg[^>]*>|<\/svg>$/g, '').replace(/<path class="top-ghost"[^>]*\/>/, '');
+    const W2 = 1080, H2 = 1350, sc = 2.6;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W2}" height="${H2}" viewBox="0 0 ${W2} ${H2}">
+      <defs><linearGradient id="shbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0e1838"/><stop offset="1" stop-color="#28194a"/></linearGradient></defs>
+      <rect width="${W2}" height="${H2}" fill="url(#shbg)"/>
+      <g transform="translate(${(W2 - 300 * sc) / 2} 150) scale(${sc})">${tree}${parts}</g>
+      <text x="${W2 / 2}" y="100" text-anchor="middle" font-family="Georgia, serif" font-size="64" font-weight="700" fill="#ffe08a">${esc(me && !me.guest ? me.name + '’s tree' : 'My Christmas tree')}</text>
+      <text x="${W2 / 2}" y="${H2 - 70}" text-anchor="middle" font-family="system-ui, sans-serif" font-size="40" fill="#fff">★ ${starsOf(S)} stars · ${Object.keys(S.st).length} doors${S.gifts.length ? ` · ${S.gifts.length} from friends` : ''}</text>
+      <text x="${W2 / 2}" y="${H2 - 24}" text-anchor="middle" font-family="system-ui, sans-serif" font-size="28" fill="#c9d4ff">Bauble Burst · saviorkai.github.io/bauble-burst</text></svg>`;
+    const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    await img.decode();
+    const c = document.createElement('canvas'); c.width = W2; c.height = H2; c.getContext('2d').drawImage(img, 0, 0);
+    const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+    const file = new File([blob], 'my-christmas-tree.png', { type: 'image/png' });
+    A.sweep();
+    if (navigator.canShare && navigator.canShare({ files: [file] }) && matchMedia('(pointer: coarse)').matches) {
+      try { await navigator.share({ files: [file], title: 'My Christmas tree', text: `My tree in Bauble Burst 🎄 ${SITE}` }); } catch (e) { /* closed the share sheet */ }
+    } else {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      toast('Picture saved', 'my-christmas-tree.png is in your downloads', true);
+    }
+  } catch (e) { toast("Couldn't make the picture", 'Try again in a moment', true); }
+  el.disabled = false;
 }
 // an empty place on the tree: the one asked for, then the classic spots, then the gaps between them
 function freeSpot(own) {
@@ -2033,6 +2321,10 @@ function showStory(n) {
     body = `<p class="st-from">From <b>${f}</b>${g.t ? ` to <b>${esc(g.t)}</b>` : ''}</p>
       ${g.m ? `<div class="st-note"><p>${esc(g.m)}</p><span>${g.f ? '— ' + f : ''}</span></div>` : ''}<p class="st-when">${S.when[n] ? 'Arrived' + onDay(S.when[n]) : ''}</p>`;
     go = `<button class="btn primary" data-act="maker" data-to="${esc(g.f || '')}">Send one back</button>`;
+  } else if (isKeep(n) && BB.KEEP[keepD(n)].prize) {
+    const a = ACHV.find(q => q.keep === BB.KEEP[keepD(n)].prize);
+    tag = `<span class="st-tag gold">🏅 Prize</span>`;
+    body = `<p class="st-from">Won for <b>${esc(a ? a.name : 'a collection')}</b>${onDay(S.when[n])}</p><p class="st-when">${a ? esc(a.d) + '. ' : ''}You can't get this one anywhere else.</p>`;
   } else if (isKeep(n)) {
     tag = `<span class="st-tag keep">${gold ? '✨ Golden keepsake' : 'Keepsake'}</span>`;
     body = `<p class="st-from">Tucked inside a daily present${onDay(S.when[n])}</p><p class="st-when">A new present waits every day you come back.</p>`;
@@ -2057,7 +2349,7 @@ function closeStory(now) {
 }
 function ornFrom(n) {
   if (isGift(n)) { const g = giftD(n); return `<b>${esc(ornName(n))}</b> · from ${esc(g.f || 'a friend')}${g.m ? `<span class="cap-msg">“${esc(g.m)}”</span>` : ''}`; }
-  return isKeep(n) ? `<b>${esc(ornName(n))}</b> · a keepsake from a daily present`
+  return isKeep(n) ? `<b>${esc(ornName(n))}</b> · ${BB.KEEP[keepD(n)].prize ? 'a prize for a collection' : 'a keepsake from a daily present'}`
     : `<b>${esc(ornName(n))}</b> · door ${n}${ornGold(n) ? ' · <span class="gld">golden</span>' : ' · 3 stars makes it golden'}`;
 }
 // dragging: from the box onto the tree, around the tree, or off the tree back into the box.
@@ -2114,6 +2406,7 @@ const SHOP = {
   trail: { reg: () => TRAILS, own: 'trails', pick: 'trail' },
   skin: { reg: () => SKINS, own: 'skins', pick: 'skin' },
 };
+const shopNew = () => { const seen = S.shopSeen || []; return Object.entries(SHOP).some(([kind, k]) => Object.entries(k.reg()).some(([id, it]) => !S[k.own].includes(id) && S.coins >= it.price && !seen.includes(kind + id))); };
 const canAfford = () => Object.entries(SHOP).some(([, k]) => Object.entries(k.reg()).some(([id, it]) => !S[k.own].includes(id) && S.coins >= it.price));
 // little pictures for the Style tab: the launcher in each finish, and a sample shot for each trail
 function skinURL(id) {
@@ -2151,6 +2444,7 @@ const shopSel = {};
 const shopFocus = () => shopSel.cur || ['helper', S.helper];
 function shopHTML(just) {
   const [fk, fid] = shopFocus();
+  S.shopSeen = []; for (const [kind, k] of Object.entries(SHOP)) for (const [id, it] of Object.entries(k.reg())) if (S.coins >= it.price) S.shopSeen.push(kind + id); persist();
   const art = (kind, id, it) => kind === 'helper' ? sprURL(it.spr) : kind === 'trail' ? trailURL(id) : skinURL(id);
   const tile = (kind, id, it) => {
     const k = SHOP[kind], own = S[k.own].includes(id), on = S[k.pick] === id, sel = fk === kind && fid === id;
@@ -2167,7 +2461,7 @@ function shopHTML(just) {
   return (`<div class="sheet shop"><div class="shop-head"><h2>Santa's Workshop</h2><span class="wallet" id="wallet" aria-label="${S.coins} Jingle Coins">${IC.coin}<b>${fmt(S.coins)}</b></span></div>
     <h3 class="shop-h">Helpers</h3>${row('helper')}<h3 class="shop-h">Shot trails</h3>${row('trail')}<h3 class="shop-h">Launchers</h3>${row('skin')}
     ${det}
-    <p class="hint">Earn Jingle Coins by clearing doors, winning stars, finishing missions and opening daily presents.</p></div>`);
+    <div class="w-more"><button class="wm" data-act="decorshop">${IC.brush}<span><b>Tree decorations</b><small>Lights, tinsel, snow and more</small></span></button><button class="wm" data-act="mkgo"><span class="wm-b">${BM.svg(S.made || BM.DEF)}</span><span><b>Bauble parts</b><small>Shapes, glass and caps</small></span></button></div></div>`);
 }
 function wSel(el) {
   const kind = el.dataset.kind, id = el.dataset.id, k = SHOP[kind];
@@ -2216,7 +2510,7 @@ function equipItem(el) {
 function usePlayer(id) {
   guest = id === 'guest'; PL.cur = guest ? null : id;
   load(guest ? guestSave : PL.data[id]); savePlayers();
-  hideCard(); hideLast(); G.inLevel = false; startLevel(Math.min(S.un, 25));
+  hideCard(); hideLast(); G.inLevel = false; startLevel(nextDoor());
   picked = true; if (gift && gift.ok) placeGift(); else showCalendar();
 }
 function showPlayers() {
@@ -2280,7 +2574,7 @@ const brief = $('#brief'), bcard = $('#bcard'), rudCall = $('#rudCall'), starCal
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 function restart(el, cls) { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
 function playDoor(n) {
-  if (n > S.un) return;
+  if (!canPlay(n)) return;
   hideOv(); hideCard(); startLevel(n); begin(); showBrief('goal', true);
   $('#hand').classList.toggle('show', n === 1 && !S.st[1]); // show, don't tell: a hand drags to aim until your first shot
   if (S.head > 0) { // a head start from the daily present: Blitzy begins this door fully charged
@@ -2300,12 +2594,12 @@ function flyTo(el) {
   return `translate(${(b.left + b.width / 2) - (a.left + a.width / 2)}px,${(b.top + b.height / 2) - (a.top + a.height / 2)}px) scale(${s.toFixed(3)})`;
 }
 // a door's tips teach its new idea once: after you've cleared it, the brief is just the goal
-const newTips = () => (S.st[G.n] ? [] : TIPS[G.n] || []);
+const newTips = () => (G.n === 26 || S.st[G.n] ? [] : TIPS[G.n] || []);
 function briefHTML(kind) {
   if (kind === 'missions') return `<h3>Missions</h3><div class="b-ms">${missionsHTML()}</div><div class="b-hint">Each one you finish earns a star bauble, saved between doors · tap to close</div>`;
   if (kind === 'keys') return `<h3>Controls</h3><div class="b-keys"><kbd>Mouse</kbd><span>Aim, then click to shoot</span><kbd>Touch</kbd><span>Drag to aim, release to shoot</span><kbd>S</kbd><span>Swap (or tap the launcher)</span><kbd>← →</kbd><span>Aim · <kbd>Space</kbd> shoots</span><kbd>R</kbd><span>Arm your helper (${esc(HP().name)})</span><kbd>T</kbd><span>Arm a star bauble</span><kbd>Esc</kbd><span>Pause</span>${canFull ? "<kbd>F</kbd><span>Full screen</span>" : ""}</div><div class="b-hint">Tap to close</div>`;
   const tips = newTips().map(t => `<li>${esc(t)}</li>`).join('');
-  return `${chips()}<div class="b-goal"><span class="b-ic">${goalIcon(G.L.g)}</span><div><b>${esc(goalLong())}</b><span><em>${G.L.shots}</em> baubles${S.best[G.n] ? ` · best ${fmt(S.best[G.n])}` : ''}</span></div></div>
+  return `${chips()}<div class="b-goal"><span class="b-ic">${goalIcon(G.L.g)}</span><div><b>${esc(goalLong())}</b><span><em>${G.L.shots}</em> baubles${G.n === 26 ? (chToday().best ? ` · today's best ${fmt(chToday().best)}` : ' · a new tree every day') : S.best[G.n] ? ` · best ${fmt(S.best[G.n])}` : ''}</span></div></div>
     ${tips ? `<ul class="b-tips">${tips}</ul>` : ''}`;
 }
 function showBrief(kind, auto) {
@@ -2373,8 +2667,22 @@ function showCard(html) {
   const f = bcard.querySelector('.btn.primary, .btn'); if (f) setTimeout(() => f.focus({ preventScroll: true }), 60);
 }
 function hideCard() { bcard.classList.remove('show'); }
-function showWin(stars, xp, newBest, best, orn, coins = 0) {
-  const o = orn && BB.ORN[orn.n - 1], rk = doorRank(G.n);
+// what your coins are heading for: the cheapest thing you haven't unlocked yet, anywhere you can spend them
+function nextGoal() {
+  const all = [];
+  for (const [kind, k] of Object.entries(SHOP)) for (const [id, it] of Object.entries(k.reg())) if (!S[k.own].includes(id) && it.price) all.push({ kind, id, name: it.full || it.name, price: it.price });
+  for (const [id, it] of Object.entries(DECOR)) if (it.price && !S.decos.includes(id)) all.push({ kind: 'decor', id, name: it.name, price: it.price });
+  if (!all.length) return null;
+  const can = all.filter(x => x.price <= S.coins).sort((a, b) => b.price - a.price)[0];
+  return can ? Object.assign(can, { can: 1 }) : all.sort((a, b) => a.price - b.price)[0];
+}
+function goalLine() {
+  const g = nextGoal(); if (!g) return '';
+  const where = g.kind === 'decor' ? 'data-act="decor"' : `data-act="wgo" data-kind="${g.kind}" data-id="${g.id}"`;
+  return `<button class="next-goal ${g.can ? 'can' : ''}" ${where}><span class="ng-t">${g.can ? `You can unlock <b>${esc(g.name)}</b>` : `<b>${fmt(g.price - S.coins)}</b> more for <b>${esc(g.name)}</b>`}</span><span class="ng-bar"><i style="width:${Math.min(100, S.coins / g.price * 100).toFixed(1)}%"></i></span></button>`;
+}
+function showWin(stars, xp, newBest, best, orn, coins = 0, pay = []) {
+  const o = orn && BB.ORN[orn.n - 1], rk = G.n === 26 ? null : doorRank(G.n), ch = G.n === 26;
   const rkLine = rk ? `<div class="rank-line ${rk.pos === 1 ? 'top' : ''}">${rk.pos === 1 ? `🏆 Best score on this browser for door ${G.n}` : `#${rk.pos} on this browser · ${esc(rk.lead.p.name)} leads with ${fmt(rk.lead.s)}`}</div>` : '';
   const ow = o ? `<button class="orn-win ${orn.gold ? 'gold' : ''}" data-act="tree" aria-label="${orn.up ? 'Golden ornament' : 'New ornament'}: ${esc(o.name)}. See your tree">
     <span class="ow-o">${BB.ornSVG(orn.n, orn.gold)}</span><span class="ow-t"><b>${orn.up ? 'It turned golden!' : orn.n === 25 ? 'The tree-topper star!' : orn.gold ? 'New golden ornament!' : 'New ornament!'}</b>
@@ -2384,12 +2692,21 @@ function showWin(stars, xp, newBest, best, orn, coins = 0) {
   if (ask) { S.nudged = Date.now(); persist(); }
   const pw = ask ? `<button class="orn-win part ${np.k === 't' ? 'zoom' : ''}" data-act="maker" data-kind="${np.k}" data-part="${np.p.id}"><span class="ow-o">${partArt(Object.assign({}, BM.DEF, { p: 'n' }), np.k, np.p.id)}</span><span class="ow-t"><b>New for your baubles: ${esc(np.p.n)}</b><small><u>Make one for someone</u></small></span></button>` : '';
   const words = ['Tree-mendous!', 'Sleigh-tastic!', 'Jolly good!', 'Pure magic!', 'Snow-sational!'];
+  // where to go next: the next door if it's open; if it opens tomorrow, say when, and offer today's challenge
+  const nx = G.n + 1, wait = !ch && G.n < 25 && !canPlay(nx) && !dateOpen(nx), chNow = chOpen() && !chToday().wins && !ch;
+  const go = ch ? `<button class="btn primary big" data-act="cal">${IC.cal}Calendar</button>`
+    : G.n < 25 && canPlay(nx) ? `<button class="btn primary big" data-act="next">${IC.play}Next door</button>`
+    : wait && chNow ? `<button class="btn primary big" data-act="chal">${IC.play}Today's challenge</button>`
+    : `<button class="btn primary big" data-act="cal">${IC.cal}Calendar</button>`;
+  const sub = `<button class="linkbtn" data-act="restart">${IC.redo}${ch ? 'Play again' : 'Replay'}</button>${!ch && (G.n < 25 && canPlay(nx) || wait && chNow) ? `<button class="linkbtn" data-act="cal">${IC.cal}Calendar</button>` : ''}`;
+  const soon = wait && !(ow && pw) ? `<div class="soon-line">Door ${nx} ${opensTxt(nx)}</div>` : '';
+  const why = pay.length > 1 && !(ow && pw) ? `<div class="pay">${pay.map(([l, v]) => `<span>${esc(l)} <b>+${v}</b></span>`).join('')}</div>` : '';
   showCard(`<div class="sheet">${chips()}<h2>${G.n === 25 ? 'Merry Christmas!' : words[G.n % words.length]}</h2>
     <div class="stars">${[1, 2, 3].map(j => `<span class="${j <= stars ? 'on' : ''}" style="animation-delay:${(.15 + j * .35).toFixed(2)}s">${IC.star}</span>`).join('')}</div>
-    <div class="big-score" id="winScore">0</div><div class="best">${newBest ? 'New best!' : `Best ${fmt(best)}`}</div>
-    <div class="win-rew"><span class="wr">+${xp} XP</span><span class="wr coin">${IC.coin}<b id="winCoins">+0</b></span></div>${rkLine}${ow}${pw}
-    <div class="win-go">${G.n < 25 ? `<button class="btn primary big" data-act="next">${IC.play}Next door</button>` : `<button class="btn primary big" data-act="cal">${IC.cal}Calendar</button>`}
-      <div class="win-sub"><button class="linkbtn" data-act="restart">${IC.redo}Replay</button>${G.n < 25 ? `<button class="linkbtn" data-act="cal">${IC.cal}Calendar</button>` : ''}</div></div></div>`);
+    <div class="big-score" id="winScore">0</div><div class="best">${newBest ? (ch ? "Today's best!" : 'New best!') : `${ch ? "Today's best" : 'Best'} ${fmt(best)}`}</div>
+    <div class="win-rew"><span class="wr">+${xp} XP</span><span class="wr coin">${IC.coin}<b id="winCoins">+0</b></span></div>${why}${rkLine}${ow}${pw}${ow || pw ? '' : goalLine()}${soon}
+    <div class="win-go">${go}<div class="win-sub">${sub}</div></div></div>`);
+  buzz([12, 60, 12, 60, 30]);
   for (let j = 0; j < stars; j++) setTimeout(() => A.star(j), 150 + (j + 1) * 350);
   // the coins count up with a clink each, right after the stars land
   const ce = $('#winCoins'), steps = Math.min(coins, 12);
@@ -2399,21 +2716,35 @@ function showWin(stars, xp, newBest, best, orn, coins = 0) {
   const tick = now => { const q = Math.min(1, (now - t0) / 1100); el.textContent = fmt(target * ease(q)); if (q < 1) requestAnimationFrame(tick); };
   requestAnimationFrame(tick);
 }
+// out of baubles: spend some coins to keep going (it costs a little more each time on the same run)
+const rescueCost = () => 40 + 30 * (G.saves || 0);
 function showLose() {
   const L = G.L, msg = L.g === 'gifts' ? `You delivered ${G.got} of ${G.goal} gifts.` : L.g === 'deer' ? `You freed ${G.got} of ${G.goal} reindeer.` : `You cleared ${pct()}% of the tree.`;
-  showCard(`<div class="sheet">${chips()}<div class="goal-big">${goalIcon(L.g)}</div><h2>Out of baubles!</h2><p class="sub">${esc(msg)}${(L.g === 'clear' ? pct() / 100 : G.got / G.goal) >= .7 ? ' So close!' : ''}</p>
-    <div class="row"><button class="btn primary" data-act="restart">${IC.redo}Try again</button><button class="btn" data-act="cal">${IC.cal}Calendar</button></div></div>`);
+  const cost = rescueCost(), can = S.coins >= cost, close = (L.g === 'clear' ? pct() / 100 : G.got / G.goal) >= .7;
+  const keep = `<button class="btn ${can ? 'primary' : 'short'} rescue" data-act="rescue" ${can ? '' : 'aria-disabled="true"'}><span>${IC.play}5 more baubles</span><em>${IC.coin}${cost}</em></button>
+    ${can ? '' : `<small class="rs-need">You need ${fmt(cost - S.coins)} more coins to keep going</small>`}`;
+  showCard(`<div class="sheet">${chips()}<div class="goal-big">${goalIcon(L.g)}</div><h2>Out of baubles!</h2><p class="sub">${esc(msg)}${close ? ' So close!' : ''}</p>
+    ${keep}<div class="row"><button class="btn ${can ? '' : 'primary'}" data-act="restart">${IC.redo}Try again</button><button class="btn" data-act="cal">${IC.cal}Calendar</button></div></div>`);
+}
+function rescue() {
+  const cost = rescueCost(), b = bcard.querySelector('.rescue');
+  if (G.state !== 'done' || !G.lostRun) return;
+  if (S.coins < cost) { restart(b, 'nope'); A.thunk(); return; }
+  S.coins -= cost; G.saves++; persist(); A.buy(); buzz(20);
+  hideCard(); G.lostRun = false; G.state = 'aim'; G.inLevel = true;
+  giveShots(5, W / 2, H * .45, .15); text(W / 2, H * .45 - 40, '+5 baubles', 30, '#ffd166', 1.4);
+  hudStatic();
 }
 function showPause() {
   pauseGame();
   const me = player();
   // the menu is the hub with the door paused on top: the tab bar below always shows where else you can go
-  const sheet = `<div class="sheet pause"><h2>Paused</h2><p class="sub">Door ${G.n} · ${esc(G.th.name)}${me ? ` · ${esc(me.name)}` : ''}</p>
-    <div class="menu-list"><button class="btn primary" data-act="resume">${IC.play}Back to door ${G.n}</button><button class="btn" data-act="restart">${IC.redo}Restart door</button></div>
+  const sheet = `<div class="sheet pause"><h2>Paused</h2><p class="sub">${doorLabel()} · ${esc(G.th.name)}${me ? ` · ${esc(me.name)}` : ''}</p>
+    <div class="menu-list"><button class="btn primary" data-act="resume">${IC.play}Back to ${G.n === 26 ? 'the challenge' : `door ${G.n}`}</button><button class="btn" data-act="restart">${IC.redo}${G.n === 26 ? 'Start again' : 'Restart door'}</button></div>
     ${toggles()}<details class="howto"><summary>How to play</summary>${briefHTML('keys').replace(/<h3>.*?<\/h3>|<div class="b-hint">.*?<\/div>/g, '')}</details><div class="missions-box"><h3 style="margin:0 0 8px">Missions</h3>${missionsHTML()}</div></div>`;
   if (!player()) return showOv(sheet);
   hubTab = 'pause';
-  showOv(`<div class="hub"><section class="hub-pane p-pause" role="tabpanel">${sheet}</section>${tabbarHTML()}<button class="iconbtn hub-x" data-act="resume" aria-label="Back to door ${G.n}" title="Back to door ${G.n}">✕</button></div>`, true);
+  showOv(`<div class="hub"><section class="hub-pane p-pause" role="tabpanel">${sheet}</section>${tabbarHTML()}<button class="iconbtn hub-x" data-act="resume" aria-label="Back to ${doorLabel().toLowerCase()}" title="Back to ${doorLabel().toLowerCase()}">✕</button></div>`, true);
 }
 function begin() {
   hideOv(); G.state = 'aim'; G.inLevel = true; G.scroll = scrollTarget() - 420; G.spd = 2.6; G.showGuide = false;
@@ -2424,10 +2755,12 @@ function act(a, n, el) {
   switch (a) {
     case 'menu': showPause(); break;
     case 'cal': showCalendar(); break;
-    case 'door': if (n > S.un) { el.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(-4deg)' }, { transform: 'rotate(4deg)' }, { transform: 'rotate(0)' }], { duration: 300 }); A.thunk(); } else playDoor(n); break;
+    case 'door': if (!canPlay(n)) { el.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(-4deg)' }, { transform: 'rotate(4deg)' }, { transform: 'rotate(0)' }], { duration: 300 }); A.thunk(); if (n <= 25 && !dateOpen(n)) toast(`Door ${n} ${opensTxt(n)}`, n - openTo() > 1 ? 'One new door opens every day until Christmas' : 'Come back then for a brand new tree', true); } else playDoor(n); break;
     case 'resume': if (G.inLevel) resume(); else playDoor(G.n); break;
     case 'restart': playDoor(G.n); break;
-    case 'next': playDoor(Math.min(25, G.n + 1)); break;
+    case 'next': if (canPlay(G.n + 1)) playDoor(G.n + 1); else showCalendar(); break;
+    case 'rescue': rescue(); break;
+    case 'chal': playDoor(26); break;
     case 'goal': case 'missions': case 'keys': toggleBrief(a); break;
     case 'brief': hideBrief(); break;
     case 'giveup': if (G.state === 'aim' && G.shots <= 0 && !G.cur.sp) levelLost(); break;
@@ -2476,6 +2809,18 @@ function act(a, n, el) {
     case 'shoptab': if (el.dataset.id !== shopTab) { A.click(); showShop(null, el.dataset.id); } break;
     case 'delp': removePlayer(el); break;
     case 'mus': S.mus = !S.mus; A.setMusic(S.mus); persist(); paintToggle(el, 'mus'); break;
+    case 'cb': S.cb = !S.cb; persist(); paintToggle(el, 'cb'); break;
+    case 'vib': S.vib = S.vib === false; persist(); paintToggle(el, 'vib'); buzz(30); break;
+    case 'achv': showAchv(el.dataset.id); break;
+    case 'decor': decorMode(true); break;
+    case 'decdone': decorMode(false); break;
+    case 'dcat': decorCat = el.dataset.id; A.click(); showHub('tree', { quiet: 1 }); break;
+    case 'dsel': decorPick(el.dataset.id); break;
+    case 'dbuy': decorBuy(el); break;
+    case 'snap': shareTree(el); break;
+    case 'decorshop': showHub('tree'); decorMode(true); break;
+    case 'wgo': shopSel.cur = [el.dataset.kind, el.dataset.id]; showHub('shop'); break;
+    case 'mkgo': showMaker({}); break;
   }
 }
 
@@ -2489,10 +2834,10 @@ function setTheme(i) {
 }
 function renderScenes() { bgCache = BB.renderBoardBG(G.th, k * dpr); BB.renderBackdrop(bgc, G.th); }
 function startLevel(n) {
-  const L = G.L = levelDef(n); G.n = n;
+  const L = G.L = n === 26 ? chDef() : levelDef(n); G.n = n;
   setTheme(L.theme); generate(L);
   spring.clear(); P.length = 0;
-  Object.assign(G, { spd: 7, shots: L.shots, score: 0, shown: 0, got: 0, gotShown: 0, meter: 0, stash: null, shot: null, fallers: [], pops: [], flyers: [], runners: [], rockets: [], texts: [], shake: 0, freeze: 0, flash: 0, sleigh: null, rfx: null, sweep: null, gob: null, pend: 0, efx: null, paints: [], trail: [], popDelay: null, hp: S.helpers.includes(S.helper) ? S.helper : 'blitzy', campN: 0, chain: 0, chainT: 0, ss: null, ssT: rnd(12, 20), ssN: 0, swapT: 0, loadT: 1, recoil: 0, state: 'intro', inLevel: false, aim: Math.PI / 2, gkey: '', ver: G.ver + 1, idle: 0 });
+  Object.assign(G, { spd: 7, shots: L.shots, score: 0, shown: 0, got: 0, gotShown: 0, meter: 0, stash: null, shot: null, fallers: [], pops: [], flyers: [], runners: [], rockets: [], texts: [], shake: 0, freeze: 0, flash: 0, sleigh: null, rfx: null, sweep: null, gob: null, pend: 0, efx: null, paints: [], trail: [], popDelay: null, hp: S.helpers.includes(S.helper) ? S.helper : 'blitzy', campN: 0, chain: 0, chainT: 0, ss: null, ssT: rnd(12, 20), ssN: 0, swapT: 0, loadT: 1, recoil: 0, state: 'intro', inLevel: false, aim: Math.PI / 2, gkey: '', ver: G.ver + 1, idle: 0, saves: 0, lostRun: false });
   G.scroll = scrollTarget();
   G.goal = L.g === 'clear' ? G.B : L.placed; G.left = G.B;
   G.cur = { c: pick() }; G.nxt = { c: pick() };
@@ -2576,9 +2921,9 @@ addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout((
 // on a phone, a tab never scrolls: the big picture on it (your tree, the calendar) shrinks to leave room for the rest
 function fitPane() {
   const p = ov.querySelector('.hub-pane'); if (!p) return;
-  const el = p.querySelector('.tree-box, .p-play .cal'); if (!el) return;
+  const el = p.querySelector('.tree-box, .p-play .doors'); if (!el) return;
   el.style.width = ''; if (innerWidth >= 980) return;
-  const tall = el.matches('.cal') ? el.querySelector('.doors') : el;
+  const tall = el;
   for (let i = 0; i < 3; i++) {
     const over = p.scrollHeight - p.clientHeight; if (over <= 1) break;
     const w = el.getBoundingClientRect().width, h = tall.getBoundingClientRect().height;
@@ -2606,6 +2951,9 @@ addEventListener('pointerdown', e => {
 ['pointerup', 'pointercancel'].forEach(ev => addEventListener(ev, () => { clearTimeout(tipT); if (tipHeld) { const b = tipHeld; tipHeld = null; setTimeout(() => b.classList.remove('tipon'), 1200); } }, { capture: true, passive: true }));
 // a long press that showed the tip doesn't also arm the helper
 addEventListener('click', e => { if (e.target.closest && e.target.closest('.pow') && document.querySelector('.pow.tipon')) { e.stopPropagation(); e.preventDefault(); } }, true);
+// turned sideways on a phone: the "turn it upright" card covers the game, so pause it underneath
+const sideways = matchMedia('(orientation:landscape) and (max-height:500px) and (pointer:coarse)');
+sideways.addEventListener('change', () => { if (sideways.matches && G.inLevel && G.state !== 'paused') showPause(); });
 document.addEventListener('visibilitychange', () => { A.suspend(document.hidden); if (document.hidden && G.inLevel && G.state !== 'paused') showPause(); });
 
 ov.addEventListener('scroll', gridFade, { capture: true, passive: true });
@@ -2628,7 +2976,7 @@ function start(data) {
   A.sfxOn = S.sfx; A.musicOn = S.mus;
   document.querySelectorAll('[data-ic]').forEach(el => { el.innerHTML = IC[el.dataset.ic] || ''; });
   layout();
-  startLevel(Math.min(S.un, 25));
+  startLevel(nextDoor());
   // every visit starts by asking who's playing (one tap on your tile); a live reload goes straight back
   welcome = () => { if (first === 'setup') showEditor(null, true); else if (PL.list.length && !(data && data.save)) showPlayers(); else showCalendar(); };
   if (readGift()) showGift(); else welcome();
@@ -2695,7 +3043,7 @@ if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) BB.debug = {
     for (let r = 0; r < G.grid.length; r++) for (let c = 0; c < (G.grid[r] || []).length; c++) { const w = G.grid[r][c]; if (w && w.t === 'deer' && max-- > 0) { G.grid[r][c] = null; release(r, c, w); } }
   },
   step(sec = 1, aim, shoot) { if (aim !== undefined) { G.aim = aim; G.showGuide = true; } if (shoot) fire(); for (let i = 0; i < sec * 60; i++) update(1 / 60); draw(); return [G.state, G.shots, G.score, G.left]; },
-  levelDef, dash: () => dash(), finish: () => finish(), lose: () => showLose(), play: n => playDoor(n),
+  levelDef, dash: () => dash(), finish: () => finish(), lose: () => showLose(), play: n => playDoor(n), day: d => { dayOver = d; }, goal: () => nextGoal(), achv: () => checkAchv(), hub: t => showHub(t),
   // how often a reindeer dash would come: shots with big drops, per door, played by the bot
   dashStats(doors = [2, 5, 8, 11, 14, 18, 22], trials = 3) {
     let d4 = 0, d6 = 0, d8 = 0, shots = 0, runs = 0;
