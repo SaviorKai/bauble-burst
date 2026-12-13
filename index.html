@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bauble Burst</title>
+<meta name="claude:search" content="Bauble Burst is a Christmas bubble shooter game. Aim a candy-cane launcher, match three or more glass baubles hanging on a Christmas tree, drop whole clusters, deliver presents to Santa's sack and free frozen reindeer across a 25-door advent calendar of levels. Vector-art winter scenes, synthesized sound effects, missions, power-ups and reindeer bonuses, in the style of Bubble Witch or Microsoft Bubble.">
+<meta name="theme-color" content="#060b1e">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<div id="app">
+  <aside class="side left">
+    <button class="calbtn" data-act="cal" aria-label="Open the menu: calendar, tree, workshop and profile">
+      <span class="cb-row"><span class="cb-doors" id="calMini" aria-hidden="true"></span>
+      <span class="cb-txt"><b>Advent calendar</b><small id="calSub">Pick a door</small></span></span>
+      <span class="cb-me">
+        <span class="me-top"><span class="av big" id="meAv" aria-hidden="true"></span><span class="me-txt"><b id="meName">Guest</b><span class="rank-name" id="rankName">Snowflake Scout</span></span></span>
+        <span class="bar"><i id="xpFill"></i></span>
+        <span class="tiny" id="xpTxt"></span>
+      </span>
+    </button>
+    <div class="card lvl">
+      <div class="lvl-top">
+        <button class="iconbtn" data-act="menu" aria-label="Menu"><span data-ic="menu"></span></button>
+        <div class="lvl-id"><span class="lbl">Door</span><b id="lvNum">1</b></div>
+      </div>
+      <div class="scene" id="lvName">Midnight Pines</div>
+      <div class="lbl">Score</div>
+      <div class="score" id="score">0</div>
+      <div class="starbar" aria-label="Star progress"><i id="starFill"></i><span class="mk" id="mk2" data-ic="star"></span><span class="mk" id="mk3" data-ic="star"></span></div>
+    </div>
+  </aside>
+
+  <main class="stage">
+    <div class="hud">
+      <button class="iconbtn" data-act="menu" aria-label="Menu"><span data-ic="menu"></span></button>
+      <button class="h-me" data-act="tab" data-id="me" id="hMe" aria-label="Your profile"><span class="av" id="hAv" aria-hidden="true"></span></button>
+      <div class="h-lvl"><b id="hLv">Door 1</b><small id="hName">Midnight Pines</small></div>
+      <div class="h-score" id="hScore">0</div>
+      <button class="h-goal" data-act="goal" aria-label="Show level goal"><span id="hGoalIc"></span><b id="hGoal">0/3</b></button>
+    </div>
+    <div id="board">
+      <canvas id="game" aria-label="Game board: aim and shoot baubles"></canvas>
+      <div id="shots" class="shots"><b id="shotsN">0</b><span>baubles</span></div>
+      <button id="rudolph" class="pow" data-act="bomb" aria-label="Arm Rudolph blast">
+        <svg viewBox="0 0 64 64" class="ring"><circle cx="32" cy="32" r="28" class="trk"/><circle cx="32" cy="32" r="28" class="prg" id="meterRing"/></svg>
+        <canvas class="pow-spr" id="rudSpr" aria-hidden="true"></canvas>
+        <span class="pow-tag" id="rudTag" aria-hidden="true">Ready!</span>
+        <span class="pow-tip" id="rudTip" aria-hidden="true"></span>
+      </button>
+      <div id="rudCall" class="callout" data-act="bomb" aria-hidden="true"><b>Rudolph's ready!</b><span>Tap to blast</span></div>
+      <button id="starPow" class="pow small" data-act="star" aria-label="Arm star bauble">
+        <svg viewBox="0 0 64 64" class="ring"><circle cx="32" cy="32" r="28" class="trk"/><circle cx="32" cy="32" r="28" class="prg" id="starRing"/></svg>
+        <canvas class="pow-spr" id="starSpr" aria-hidden="true"></canvas>
+        <b id="starN">1</b>
+        <span class="pow-tip" id="starTip" aria-hidden="true"></span>
+      </button>
+      <div id="outBar" class="outbar" role="status" aria-live="polite"></div>
+      <div id="hand" class="hand" aria-hidden="true"><span class="hand-i">👆</span><span class="hand-t">Drag to aim, let go to shoot</span></div>
+      <div id="starCall" class="callout star" data-act="star" aria-hidden="true"><b>Star ready!</b><span>Tap to use</span></div>
+      <div id="brief" class="brief" data-act="brief" role="status" aria-live="polite"></div>
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+      <div id="bcard" class="bcard" role="dialog" aria-modal="false"></div>
+    </div>
+  </main>
+
+  <aside class="side right">
+    <div class="card goal tap" data-act="goal" title="Show the level goal">
+      <div class="lbl">Goal</div>
+      <div class="goal-row"><span class="goal-ic" id="goalIc"></span><div class="goal-txt" id="goalTxt"></div></div>
+      <div class="bar big"><i id="goalFill"></i></div>
+      <div class="goal-num" id="goalNum"></div>
+    </div>
+    <div class="card missions tap" data-act="missions" title="Show missions">
+      <h3>Missions</h3>
+      <div id="missions"></div>
+    </div>
+  </aside>
+</div>
+<div id="overlay" class="overlay" role="dialog" aria-modal="true"></div>
+<script src="audio.js"></script>
+<script src="art.js"></script>
+<script src="ornaments.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
