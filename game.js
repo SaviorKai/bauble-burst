@@ -2185,7 +2185,9 @@ let resizeT = 0;
 function layout() {
   const wide = innerWidth >= 1000 && innerWidth > innerHeight * 1.15;
   document.body.classList.toggle('wide', wide);
-  const availH = innerHeight - (wide ? 24 : 80), availW = wide ? innerWidth - 2 * (250 + 28) - 24 : innerWidth - 20;
+  const pad = getComputedStyle($('#app')), px = p => parseFloat(pad[p]) || 0; // 10px a side, more around a notch
+  const insY = px('paddingTop') + px('paddingBottom') - 20, insX = px('paddingLeft') + px('paddingRight') - 20;
+  const availH = innerHeight - insY - (wide ? 24 : 80), availW = innerWidth - insX - (wide ? 2 * (250 + 28) + 24 : 20);
   const kk = Math.max(.3, Math.min(availH / H, availW / W));
   const bw = Math.floor(W * kk), bh = Math.floor(H * kk);
   board.style.width = bw + 'px'; board.style.height = bh + 'px'; $('.hud').style.width = bw + 'px';
@@ -2267,6 +2269,9 @@ function start(data) {
 if (window.claude && window.claude.hot && window.claude.hot.snapshot) window.claude.hot.snapshot(() => ({ save: S, pid: guest ? 'guest' : PL.cur }));
 if (window.claude && window.claude.hot && window.claude.hot.ready) window.claude.hot.ready(start); else start((window.claude && window.claude.hot && window.claude.hot.data) || {});
 
+// ---------- offline play ----------
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { /* not allowed here (e.g. inside an embed): plays fine online */ }));
+
 // ---------- dev: a greedy bot to sanity-check shot budgets (BB.debug.bot(n)) ----------
 function botRun(n, hp) {
   G.sim = true; startLevel(n); G.state = 'aim'; if (hp) G.hp = hp;
@@ -2315,7 +2320,8 @@ function botRun(n, hp) {
   }
   return fin({ win: 0, stuck: 1 });
 }
-BB.debug = {
+// only when the game is run from this computer, so the live site has no test tools in its console
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) BB.debug = {
   G, get S() { return S; },
   freeDeer(max = 9) { // dev: free frozen reindeer straight away, to watch the campfire
     for (let r = 0; r < G.grid.length; r++) for (let c = 0; c < (G.grid[r] || []).length; c++) { const w = G.grid[r][c]; if (w && w.t === 'deer' && max-- > 0) { G.grid[r][c] = null; release(r, c, w); } }

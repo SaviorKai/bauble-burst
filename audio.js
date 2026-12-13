@@ -10,7 +10,7 @@ const PENT = [0, 2, 4, 7, 9];
 const scale = i => 72 + PENT[i % 5] + 12 * Math.floor(i / 5);
 
 A.init = () => {
-  if (ac) { if (ac.state === 'suspended' && !document.hidden) ac.resume().catch(() => {}); return; }
+  if (ac) { if (ac.state !== 'running' && !document.hidden) ac.resume().catch(() => {}); return; }
   const C = window.AudioContext || window.webkitAudioContext;
   if (!C) return;
   try { ac = new C(); } catch (e) { ac = null; return; }
