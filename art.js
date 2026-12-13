@@ -224,9 +224,9 @@ function rainbow(x) {
   x.strokeStyle = '#ffd34d'; x.lineWidth = 1.2; x.stroke();
   shine(x, r); cap(x, r);
 }
-// Rudolph's happy face: closed "^ ^" eyes, rosy cheeks, a smile and that nose.
+// Blitzy's happy face: closed "^ ^" eyes, rosy cheeks, a smile and that nose.
 // Face coords: head centred at (0,3), radius ~15; antlers reach y = -29; nose at (0,7.5).
-BB.drawRudolphFace = (x, happy = false) => {
+BB.drawBlitzyFace = (x, happy = false) => {
   const h = x.createRadialGradient(0, 4, 8, 0, 2, 30); h.addColorStop(0, 'rgba(255,80,50,.5)'); h.addColorStop(1, 'rgba(255,80,50,0)');
   x.fillStyle = h; circ(x, 0, 2, 30); x.fill();
   x.strokeStyle = '#d9ad72'; x.lineWidth = 2.8; x.lineCap = 'round'; x.lineJoin = 'round'; x.beginPath();
@@ -255,7 +255,7 @@ BB.drawRudolphFace = (x, happy = false) => {
   x.fillStyle = g; circ(x, 0, 7.5, 4.8); x.fill();
   x.fillStyle = 'rgba(255,255,255,.85)'; circ(x, -1.6, 6, 1.1); x.fill();
 };
-function bomb(x) { BB.drawRudolphFace(x); }
+function bomb(x) { BB.drawBlitzyFace(x); }
 // Santa's sleigh as a bonus bauble: a warm gold glow with the little red sleigh, piled with presents
 function sleighB(x) {
   const h = x.createRadialGradient(0, 2, 5, 0, 0, 30); h.addColorStop(0, 'rgba(255,214,102,.6)'); h.addColorStop(1, 'rgba(255,214,102,0)');
@@ -268,7 +268,7 @@ function sleighB(x) {
   x.fillStyle = '#fff6c8'; star(x, -17, -14, 4, 4, 1.4); x.fill(); star(x, 18, -18, 4, 3, 1.1); x.fill();
 }
 // The gobble goblin: an original cheeky green imp with pointy ears and a sly grin. He gobbles baubles,
-// and burps a few back. Face coords like Rudolph's: head centred at (0,2), radius ~14.
+// and burps a few back. Face coords like Blitzy's: head centred at (0,2), radius ~14.
 BB.drawGoblin = (x, mood = 'sly') => {
   const h = x.createRadialGradient(0, 2, 6, 0, 2, 30); h.addColorStop(0, 'rgba(110,230,90,.5)'); h.addColorStop(1, 'rgba(110,230,90,0)');
   x.fillStyle = h; circ(x, 0, 2, 30); x.fill();

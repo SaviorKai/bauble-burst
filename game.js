@@ -41,7 +41,7 @@ IC.coin = '<svg viewBox="0 0 24 24" class="coin-ic" aria-hidden="true"><circle c
 // ---------- helpers: one rides with you into every door; all charge from the same meter ----------
 const HELPERS = {
   // charge: how fast the shared meter fills for this helper (the stronger the helper, the slower)
-  rudolph: { name: 'Rudolph', short: 'Rudolph', price: 0, charge: 1, spr: 'bomb', col: '#ff5a3a', glow: '#ff4a2a', key: 'blast',
+  blitzy: { name: 'Blitzy', full: 'Blitzy the Reindeer', short: 'Blitzy', price: 0, charge: 1, spr: 'bomb', col: '#ff5a3a', glow: '#ff4a2a', key: 'blast',
     blurb: 'Lands with a boom and blasts everything around him.', tip: 'Clears everything near where he lands.' },
   sleigh: { name: "Santa's Sleigh", short: 'the sleigh', price: 400, charge: .7, spr: 'sleighB', col: '#ffc94a', glow: '#ffb02a', key: 'sweep',
     blurb: 'Sweeps a whole row, and every colour it touches pops in a chain. Slow to charge.', tip: 'Sweeps the row it hits, then pops every same-colour group touching that row.' },
@@ -58,7 +58,7 @@ function giveShots(n, x, y, delay = 0) {
 function flyShots(n, x, y, delay = 0) {
   for (let i = 0; i < n; i++) G.flyers.push({ k: 'shot', v: { t: 'b', c: pick(), ox: 0, oy: 0 }, x, y, sx: x, sy: y, tx: LX + (i % 2 ? 8 : -8), ty: H - 34, t: 0, dur: .6, rot: 0, wait: delay + i * .14, add: 1 });
 }
-const HP = () => HELPERS[G.hp] || HELPERS.rudolph;
+const HP = () => HELPERS[G.hp] || HELPERS.blitzy;
 // ---------- style: shot trails and launcher finishes. Looks only: they never hide your bauble's colour ----------
 const TRAILS = {
   glow: { name: 'Classic Glow', price: 0, blurb: 'A soft glow in your bauble’s colour.' },
@@ -82,14 +82,14 @@ const G = {
   meter: 0, cur: { c: 0 }, nxt: { c: 1 }, stash: null, shot: null, state: 'boot', prev: 'aim', inLevel: false,
   aim: Math.PI / 2, showGuide: false, gkey: '', guide: null, ver: 0, fallers: [], pops: [], flyers: [], runners: [], rockets: [], texts: [],
   shake: 0, freeze: 0, flash: 0, t: 0, swapT: 0, loadT: 1, recoil: 0, binBump: 0, settle: 0, timer: 0, B: 0, left: 0, th2: 1, th3: 2,
-  sleigh: null, encT: 0, glintT: 0, fallSnd: 0, sim: false, idle: 0, hp: 'rudolph', sweep: null, gob: null, pend: 0, efx: null, paints: [], trail: [],
+  sleigh: null, encT: 0, glintT: 0, fallSnd: 0, sim: false, idle: 0, hp: 'blitzy', sweep: null, gob: null, pend: 0, efx: null, paints: [], trail: [],
 };
 const spring = new Set(), P = [], MAXP = reduce ? 200 : 700;
 const SNOW = Array.from({ length: reduce ? 18 : 46 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: rnd(.7, 2.3), vy: rnd(16, 44), ph: Math.random() * TAU }));
 
 // ---------- save ----------
 const KEY = 'baubleBurst.v1';
-const fresh = () => ({ un: 1, st: {}, best: {}, xp: 0, inv: { star: 1 }, sfx: true, mus: true, tot: {}, daily: { last: '', streak: 0 }, head: 0, ornSeen: {}, coins: 0, helpers: ['rudolph'], helper: 'rudolph', trails: ['glow'], trail: 'glow', skins: ['classic'], skin: 'classic', ms: [{ s: 0, i: 0, base: 0, best: 0 }, { s: 1, i: 0, base: 0, best: 0 }] });
+const fresh = () => ({ un: 1, st: {}, best: {}, xp: 0, inv: { star: 1 }, sfx: true, mus: true, tot: {}, daily: { last: '', streak: 0 }, head: 0, ornSeen: {}, coins: 0, helpers: ['blitzy'], helper: 'blitzy', trails: ['glow'], trail: 'glow', skins: ['classic'], skin: 'classic', ms: [{ s: 0, i: 0, base: 0, best: 0 }, { s: 1, i: 0, base: 0, best: 0 }] });
 let S = fresh();
 // Players: each profile keeps its own save (doors, stars, missions, star baubles). Sound settings are shared.
 // A guest's progress lasts only while the game is open. The old single save goes to the first profile made.
@@ -103,6 +103,8 @@ function loadPlayers() {
 }
 function savePlayers() { try { localStorage.setItem(PKEY, JSON.stringify(PL)); } catch (e) { /* storage unavailable: progress lasts this visit */ } }
 function load(raw) {
+  // the blast helper had another name in early saves: carry his ownership and mission counts over
+  if (raw && typeof raw === 'object') raw = JSON.parse(JSON.stringify(raw).replace(/"rudolph":/g, '"blitzy":').replace(/"rudolph"/g, '"blitzy"'));
   S = fresh();
   if (raw && typeof raw === 'object') {
     S = Object.assign(fresh(), raw);
@@ -110,8 +112,8 @@ function load(raw) {
     if (!Array.isArray(S.ms) || S.ms.length !== 2) S.ms = fresh().ms;
     // the old "open N doors" mission became "catch shooting stars": start its count fresh
     for (const m of S.ms) if (mId(m) === 'wish' && !m.w) { m.w = 1; m.base = (S.tot && S.tot.wish) || 0; }
-    if (!Array.isArray(S.helpers) || !S.helpers.includes('rudolph')) S.helpers = ['rudolph'];
-    if (!S.helpers.includes(S.helper)) S.helper = 'rudolph';
+    if (!Array.isArray(S.helpers) || !S.helpers.includes('blitzy')) S.helpers = ['blitzy'];
+    if (!S.helpers.includes(S.helper)) S.helper = 'blitzy';
     S.coins = Math.max(0, +S.coins || 0);
     for (const [k, list, def, reg] of [['trail', 'trails', 'glow', TRAILS], ['skin', 'skins', 'classic', SKINS]]) {
       if (!Array.isArray(S[list])) S[list] = [def];
@@ -144,14 +146,14 @@ function randName() {
 const MDEF = {
   pop: { l: n => `Pop ${n} baubles`, t: [40, 120, 300, 600, 1200] },
   drop: { l: n => `Drop ${n} in one shot`, t: [6, 10, 14, 18, 24], max: 1 },
-  rudolph: { l: n => `Call your helper ${n} time${n > 1 ? 's' : ''}`, t: [1, 3, 6, 10] },
+  blitzy: { l: n => `Call your helper ${n} time${n > 1 ? 's' : ''}`, t: [1, 3, 6, 10] },
   bank: { l: n => `Win with ${n} baubles to spare`, t: [3, 6, 10, 14], max: 1 },
   wish: { l: n => `Catch ${n} shooting star${n > 1 ? 's' : ''}`, t: [1, 3, 6, 10, 16] },
   gifts: { l: n => `Deliver ${n} gifts`, t: [8, 16, 30, 50] },
   dash: { l: n => `Call ${n} reindeer dash${n > 1 ? 'es' : ''}`, t: [1, 3, 6, 12] },
   stars: { l: n => `Earn ${n} stars`, t: [3, 9, 20, 40, 60] },
 };
-const SLOTS = [['pop', 'drop', 'rudolph', 'bank'], ['wish', 'gifts', 'dash', 'stars']];
+const SLOTS = [['pop', 'drop', 'blitzy', 'bank'], ['wish', 'gifts', 'dash', 'stars']];
 const mId = m => SLOTS[m.s][m.i % 4];
 const mTarget = m => { const d = MDEF[mId(m)], tier = Math.floor(m.i / 4); return d.t[Math.min(tier, d.t.length - 1)] * (tier >= d.t.length ? tier - d.t.length + 2 : 1); };
 const mProg = m => { const id = mId(m); return MDEF[id].max ? m.best : (S.tot[id] || 0) - m.base; };
@@ -343,7 +345,7 @@ function fire() {
   G.scroll = scrollTarget();
   const a = G.aim, b = G.cur;
   G.shot = { x: LX, y: LY, vx: Math.cos(a), vy: -Math.sin(a), b, acc: 0 };
-  if (!b.sp) G.shots--; else if (b.sp === 'bomb') bump('rudolph');
+  if (!b.sp) G.shots--; else if (b.sp === 'bomb') bump('blitzy');
   if (G.stash) { G.cur = G.stash; G.stash = null; } else { G.cur = G.nxt; G.nxt = { c: pick() }; }
   G.loadT = 0; G.recoil = 1; G.state = 'fly'; G.idle = 0;
   if (b.sp === 'bomb') { A.jingle(6); A.whoosh(); if (G.hp === 'goblin') A.cackle(); else if (G.hp === 'elf') A.giggle(); } else A.shoot();
@@ -358,7 +360,7 @@ function swap() {
 function arm(sp) {
   if (G.state !== 'aim') return;
   if (G.cur.sp === sp) { refund(sp); G.cur = G.stash; G.stash = null; G.swapT = 1; A.swap(); if (G.shots <= 0) showLast(); return; }
-  if (sp === 'bomb' && G.meter < 100) { nudge('#rudolph'); toast(`${HP().name} isn't ready yet`, 'Pop and drop baubles to fill the meter'); return; }
+  if (sp === 'bomb' && G.meter < 100) { nudge('#blitzy'); toast(`${HP().name} isn't ready yet`, 'Pop and drop baubles to fill the meter'); return; }
   if (sp === 'star' && S.inv.star <= 0) { nudge('#starPow'); toast('No star baubles yet', 'Finish missions to earn them'); return; }
   if (G.cur.sp) refund(G.cur.sp); else G.stash = G.cur;
   if (sp === 'bomb') G.meter = 0; else { S.inv.star--; persist(); }
@@ -467,7 +469,7 @@ function resolve(r, c, v) {
     }
   } else if (v.t === 'bomb') {
     each((rr, cc, w) => { const dx = colX(rr, cc) - x0, dy = rowY(rr) - y0; if (dx * dx + dy * dy <= BLAST * BLAST) pops.push([rr, cc, w]); });
-    if (!G.sim) { A.boom(); G.flash = .6; G.shake = 18; G.freeze = .09; ring(x0, y0, '#ff8a5a', BLAST + R, .55, 10); sparks(x0, y0, '#ff5a3a', 34, 460); impulse(x0, y0, 480, D * 5.5); rudolphFirework(x0, y0); }
+    if (!G.sim) { A.boom(); G.flash = .6; G.shake = 18; G.freeze = .09; ring(x0, y0, '#ff8a5a', BLAST + R, .55, 10); sparks(x0, y0, '#ff5a3a', 34, 460); impulse(x0, y0, 480, D * 5.5); blitzyFirework(x0, y0); }
   } else if (v.t === 'star') {
     const m = new Map([[r * 16 + c, [r, c, v]]]), nb = nbrs(r, c);
     for (let j = 0; j < nb.length; j += 2) { const w = get(nb[j], nb[j + 1]); if (w && w.t === 'b' && !w.ice) for (const p of group(nb[j], nb[j + 1], w.c)) m.set(p[0] * 16 + p[1], p); }
@@ -537,7 +539,7 @@ function resolve(r, c, v) {
       G.shake = Math.max(G.shake, Math.min(14, 2 + tot * .4));
       if (tot >= 12) G.freeze = Math.max(G.freeze, .07);
       bump('pop', popped); bumpMax('drop', drops);
-      if (!wasReady && G.meter >= 100) rudolphReady();
+      if (!wasReady && G.meter >= 100) blitzyReady();
     }
   } else if (gobLand) {
     // the goblin's landing is a setup move, not a miss: the combo carries on
@@ -738,7 +740,7 @@ function update(dt) {
     if (G.briefT > 0 && !G.briefHold) { G.briefT -= dt; if (G.briefT <= 0) hideBrief(); }
   }
   if (G.callT > 0) { G.callT -= dt; if (G.callT <= 0) hideCallout(); }
-  updRudolphFirework(dt); updSweep(dt); updGoblin(dt); updElf(dt);
+  updBlitzyFirework(dt); updSweep(dt); updGoblin(dt); updElf(dt);
   G.chainT = Math.max(0, G.chainT - dt * 3);
   updShootingStar(dt);
   if (G.shot) updShot(dt);
@@ -972,7 +974,7 @@ function drawImpact(cell) {
   ctx.strokeStyle = bomb ? (G.hp === 'sleigh' ? '#fff0b8' : '#ffb199') : '#fff6c8'; ctx.lineWidth = 2.5; ctx.globalAlpha = .7 + .3 * pulse;
   ctx.beginPath(); for (const [rr, cc] of G.hits) { const hx = colX(rr, cc), hy = rowY(rr); ctx.moveTo(hx + R - 1, hy); ctx.arc(hx, hy, R - 1, 0, TAU); } ctx.stroke();
   ctx.globalAlpha = .45 + .15 * pulse; drawB(G.cur, x, y, 1); ctx.globalAlpha = 1;
-  if (G.hits.length) pill(x, y - (bomb && G.hp === 'rudolph' ? BLAST + R + 4 : R + 22), `${G.hits.length} bauble${G.hits.length > 1 ? 's' : ''}`);
+  if (G.hits.length) pill(x, y - (bomb && G.hp === 'blitzy' ? BLAST + R + 4 : R + 22), `${G.hits.length} bauble${G.hits.length > 1 ? 's' : ''}`);
 }
 function pill(x, y, label) {
   ctx.font = '700 15px Fredoka, sans-serif'; const w = Math.max(44, ctx.measureText(label).width + 20);
@@ -1118,8 +1120,8 @@ function drawDeerAt(x, y, s, dir, run) {
   ctx.globalCompositeOperation = 'lighter'; glowAt('#ff3a3a', x + dir * 46 * s, y - 57 * s, 14 * s + Math.sin(G.t * 10) * 2, .9);
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
 }
-// Rudolph as the projectile: his happy face rides up like a firework rocket, sparkle trail behind.
-function drawFlyingRudolph(s) {
+// Blitzy as the projectile: his happy face rides up like a firework rocket, sparkle trail behind.
+function drawFlyingBlitzy(s) {
   const tr = s.tr || (s.tr = []); tr.push([s.x, s.y]); if (tr.length > 18) tr.shift();
   ctx.globalCompositeOperation = 'lighter';
   for (let i = 0; i < tr.length; i++) {
@@ -1128,7 +1130,7 @@ function drawFlyingRudolph(s) {
   }
   glowAt('#ff3a3a', s.x, s.y + 9.4, 34 + Math.sin(G.t * 40) * 5, .9);
   ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
-  ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(Math.sin(G.t * 18) * .12); ctx.scale(1.25, 1.25); BB.drawRudolphFace(ctx); ctx.restore();
+  ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(Math.sin(G.t * 18) * .12); ctx.scale(1.25, 1.25); BB.drawBlitzyFace(ctx); ctx.restore();
 }
 // The sleigh rides up on a glitter trail, nose first; the goblin tumbles up, cackling, on a green one.
 function drawFlyingHelper(s) {
@@ -1218,7 +1220,7 @@ function drawGoblinHops() {
   ctx.globalAlpha = fade; ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(sx * 1.1, sy * 1.1); BB.drawGoblin(ctx, mood); ctx.restore();
   ctx.globalAlpha = 1;
 }
-// The "boom", as one explosion: Rudolph's face pops up big, then goes poof into a firework that draws
+// The "boom", as one explosion: Blitzy's face pops up big, then goes poof into a firework that draws
 // his face in light (antlers, ^ ^ eyes, cheeks, smile, nose), which fades out where it hangs.
 // The firework's drawing, in face coords: glowing strokes (traced like neon) plus single bright dots.
 const RF = (() => {
@@ -1237,16 +1239,16 @@ const RF = (() => {
   return { L, D: D2 };
 })();
 const FW_LIFE = 1.35; // seconds the light-face takes to expand and fade
-function rudolphFirework(x0, y0) {
+function blitzyFirework(x0, y0) {
   const x = clamp(x0, 110, W - 110), y = clamp(y0, TOP + 170, H - 230);
   G.rfx = { x, y, t: 0 };
 }
-function updRudolphFirework(dt) {
+function updBlitzyFirework(dt) {
   const f = G.rfx; if (!f) return;
   f.t += dt; // silent: the impact's boom is the only sound
   if (f.t > .28 + FW_LIFE + .05) G.rfx = null;
 }
-function drawRudolphFirework() {
+function drawBlitzyFirework() {
   const f = G.rfx; if (!f) return;
   const t = f.t, S = 5.6;
   ctx.globalCompositeOperation = 'lighter';
@@ -1255,7 +1257,7 @@ function drawRudolphFirework() {
   if (t < .5) {
     const u = Math.min(1, t / .2), pop = 1 + 2.70158 * (u - 1) ** 3 + 1.70158 * (u - 1) ** 2, a = t < .3 ? 1 : 1 - (t - .3) / .2;
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = Math.max(0, a);
-    ctx.save(); ctx.translate(f.x, f.y); ctx.scale(3.1 * pop, 3.1 * pop); BB.drawRudolphFace(ctx, true); ctx.restore();
+    ctx.save(); ctx.translate(f.x, f.y); ctx.scale(3.1 * pop, 3.1 * pop); BB.drawBlitzyFace(ctx, true); ctx.restore();
     ctx.globalCompositeOperation = 'lighter';
   }
   // 2) the firework: his face in light starts small at the pop and keeps expanding outward,
@@ -1324,7 +1326,7 @@ function draw() {
   drawRibbon();
   if (G.shot) {
     const sh2 = G.shot, a = Math.atan2(sh2.vy, sh2.vx);
-    if (sh2.b.sp === 'bomb') (G.hp === 'rudolph' ? drawFlyingRudolph : drawFlyingHelper)(sh2);
+    if (sh2.b.sp === 'bomb') (G.hp === 'blitzy' ? drawFlyingBlitzy : drawFlyingHelper)(sh2);
     else { ctx.save(); ctx.translate(sh2.x, sh2.y); ctx.rotate(a); ctx.scale(1.14, .88); ctx.rotate(-a); drawB(sh2.b, 0, 0, 1); ctx.restore(); }
   }
   for (const f of G.flyers) if (!(f.wait > 0)) drawCell(f.v, f.x, f.y, f.k === 'gift' ? 1 - .4 * Math.min(1, f.t) : 1, Math.sin(f.rot) * .4);
@@ -1364,7 +1366,7 @@ function draw() {
   ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath();
   for (const f of SNOW) { ctx.moveTo(f.x + f.r, f.y); ctx.arc(f.x, f.y, f.r, 0, TAU); }
   ctx.fill();
-  drawRudolphFirework(); drawSweep(); drawGoblinHops(); drawElfFx();
+  drawBlitzyFirework(); drawSweep(); drawGoblinHops(); drawElfFx();
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
   for (const t of G.texts) {
     const q = t.t / t.life, sc = q < .12 ? ease(q / .12) * 1.2 : 1.2 - Math.min(.2, (q - .12) * 1.5);
@@ -1395,7 +1397,7 @@ function hud() {
   setP('starFill', 'width', clamp(G.shown / G.th3 * 100, 0, 100).toFixed(1) + '%');
   setC('mk2', 'on', G.shown >= G.th2); setC('mk3', 'on', G.shown >= G.th3);
   setP('meterRing', 'strokeDashoffset', String(Math.round(176 * (1 - G.meter / 100))));
-  setC('rudolph', 'ready', G.meter >= 100); setC('rudolph', 'armed', G.cur.sp === 'bomb'); setT('rudTag', G.cur.sp === 'bomb' ? 'Armed' : 'Ready!');
+  setC('blitzy', 'ready', G.meter >= 100); setC('blitzy', 'armed', G.cur.sp === 'bomb'); setT('rudTag', G.cur.sp === 'bomb' ? 'Armed' : 'Ready!');
   setT('starN', S.inv.star); setC('starPow', 'armed', G.cur.sp === 'star'); setC('starPow', 'empty', S.inv.star <= 0 && G.cur.sp !== 'star');
   setC('starPow', 'ready', S.inv.star > 0 && G.cur.sp !== 'star');
   // the star ring charges towards the next star bauble: progress of whichever mission is closest to done
@@ -1857,7 +1859,7 @@ function shopHTML(just) {
     const act = on ? `<span class="hc-on">✓ With you</span>` : own ? `<button class="btn" data-act="equip" data-kind="helper" data-id="${id}">Take along</button>` : priceBtn('helper', id, h);
     return `<div class="hcard ${on ? 'on' : ''} ${own ? 'own' : 'locked'} ${just === id ? 'just' : ''}" style="--hc:${h.col}">
       <span class="hc-art"><img src="${sprURL(h.spr)}" alt=""></span>
-      <span class="hc-txt"><b>${esc(h.name)}</b><span>${esc(h.blurb)}</span>${own ? '' : needBar(h)}</span>
+      <span class="hc-txt"><b>${esc(h.full || h.name)}</b><span>${esc(h.blurb)}</span>${own ? '' : needBar(h)}</span>
       <span class="hc-act">${act}</span></div>`;
   }).join('');
   const tile = (kind, id, it, url) => {
@@ -1983,7 +1985,7 @@ function playDoor(n) {
   if (n > S.un) return;
   hideOv(); hideCard(); startLevel(n); begin(); showBrief('goal', true);
   $('#hand').classList.toggle('show', n === 1 && !S.st[1]); // show, don't tell: a hand drags to aim until your first shot
-  if (S.head > 0) { // a head start from the daily present: Rudolph begins this door fully charged
+  if (S.head > 0) { // a head start from the daily present: Blitzy begins this door fully charged
     S.head--; G.meter = 100; persist();
     toast('Head start!', `${HP().name} is charged and ready from your first shot`);
   }
@@ -2037,11 +2039,11 @@ function toggleBrief(kind) {
   if (brief.classList.contains('show') && !G.briefOut && G.briefKind === kind) hideBrief();
   else { G.briefOut = false; showBrief(kind, false); }
 }
-// ---- Rudolph: ready callout ----
-function rudolphReady() {
+// ---- Blitzy: ready callout ----
+function blitzyReady() {
   if (G.sim) return;
   A.ready();
-  const rc = $('#rudolph').getBoundingClientRect(), bc = board.getBoundingClientRect();
+  const rc = $('#blitzy').getBoundingClientRect(), bc = board.getBoundingClientRect();
   if (bc.width) {
     const x = (rc.left + rc.width / 2 - bc.left) / bc.width * W, y = (rc.top + rc.height / 2 - bc.top) / bc.height * H;
     ring(x, y, '#ff6a4a', D * 1.9, .6, 7); ring(x, y, '#ffd166', D * 1.3, .45, 4); sparks(x, y, '#ff8a5a', 20, 280);
@@ -2060,10 +2062,10 @@ function showLast() {
   rudCall.classList.remove('show'); starCall.classList.remove('show');
   $('#starPow').classList.toggle('out', star);
   outBar.innerHTML = `<div><b>Out of baubles!</b><span>${bomb && star ? 'You can still use a power-up' : 'One more chance'}</span></div>
-    <div class="ob-btns">${bomb ? `<button class="btn primary" data-act="bomb">Use ${{ rudolph: 'Rudolph', sleigh: 'sleigh', elf: 'elf', goblin: 'goblin' }[G.hp]}</button>` : ''}${star ? `<button class="btn ${bomb ? '' : 'primary'}" data-act="star">Use star</button>` : ''}<button class="btn ghost" data-act="giveup">End run</button></div>`;
+    <div class="ob-btns">${bomb ? `<button class="btn primary" data-act="bomb">Use ${{ blitzy: 'Blitzy', sleigh: 'sleigh', elf: 'elf', goblin: 'goblin' }[G.hp]}</button>` : ''}${star ? `<button class="btn ${bomb ? '' : 'primary'}" data-act="star">Use star</button>` : ''}<button class="btn ghost" data-act="giveup">End run</button></div>`;
   outBar.classList.add('show');
   if (first) A.thunk();
-  else { if (bomb) nudge('#rudolph'); if (star) nudge('#starPow'); }
+  else { if (bomb) nudge('#blitzy'); if (star) nudge('#starPow'); }
 }
 function hideLast() {
   G.outMode = false; rudCall.classList.remove('show'); starCall.classList.remove('show'); $('#starPow').classList.remove('out'); outBar.classList.remove('show');
@@ -2163,7 +2165,7 @@ function startLevel(n) {
   const L = G.L = levelDef(n); G.n = n;
   setTheme(L.theme); generate(L);
   spring.clear(); P.length = 0;
-  Object.assign(G, { spd: 7, shots: L.shots, score: 0, shown: 0, got: 0, gotShown: 0, meter: 0, stash: null, shot: null, fallers: [], pops: [], flyers: [], runners: [], rockets: [], texts: [], shake: 0, freeze: 0, flash: 0, sleigh: null, rfx: null, sweep: null, gob: null, pend: 0, efx: null, paints: [], trail: [], popDelay: null, hp: S.helpers.includes(S.helper) ? S.helper : 'rudolph', campN: 0, chain: 0, chainT: 0, ss: null, ssT: rnd(12, 20), ssN: 0, swapT: 0, loadT: 1, recoil: 0, state: 'intro', inLevel: false, aim: Math.PI / 2, gkey: '', ver: G.ver + 1, idle: 0 });
+  Object.assign(G, { spd: 7, shots: L.shots, score: 0, shown: 0, got: 0, gotShown: 0, meter: 0, stash: null, shot: null, fallers: [], pops: [], flyers: [], runners: [], rockets: [], texts: [], shake: 0, freeze: 0, flash: 0, sleigh: null, rfx: null, sweep: null, gob: null, pend: 0, efx: null, paints: [], trail: [], popDelay: null, hp: S.helpers.includes(S.helper) ? S.helper : 'blitzy', campN: 0, chain: 0, chainT: 0, ss: null, ssT: rnd(12, 20), ssN: 0, swapT: 0, loadT: 1, recoil: 0, state: 'intro', inLevel: false, aim: Math.PI / 2, gkey: '', ver: G.ver + 1, idle: 0 });
   G.scroll = scrollTarget();
   G.goal = L.g === 'clear' ? G.B : L.placed; G.left = G.B;
   G.cur = { c: pick() }; G.nxt = { c: pick() };
@@ -2177,9 +2179,9 @@ function paintPow() {
   const h = HP(), c = $('#rudSpr'); if (!c || !BB.spr) return;
   const w = Math.max(8, Math.round(c.offsetWidth * dpr)); c.width = c.height = w;
   c.getContext('2d').drawImage(BB.spr[h.spr], 0, 0, w, w);
-  const b = $('#rudolph'); b.setAttribute('aria-label', `Arm ${h.name}`); b.dataset.hp = G.hp;
-  $('#rudCall b').textContent = `${h.name === 'Rudolph' ? "Rudolph's" : h.name.replace(/^Santa's /, '') + "'s"} ready!`;
-  $('#rudCall span').textContent = { rudolph: 'Tap to blast', sleigh: 'Tap to sweep a row', elf: 'Tap to paint', goblin: 'Tap to gobble' }[G.hp];
+  const b = $('#blitzy'); b.setAttribute('aria-label', `Arm ${h.name}`); b.dataset.hp = G.hp;
+  $('#rudCall b').textContent = `${h.name === 'Blitzy' ? "Blitzy's" : h.name.replace(/^Santa's /, '') + "'s"} ready!`;
+  $('#rudCall span').textContent = { blitzy: 'Tap to blast', sleigh: 'Tap to sweep a row', elf: 'Tap to paint', goblin: 'Tap to gobble' }[G.hp];
 }
 let resizeT = 0;
 function layout() {
