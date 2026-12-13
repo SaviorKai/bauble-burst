@@ -94,7 +94,7 @@ const SNOW = Array.from({ length: reduce ? 18 : 46 }, () => ({ x: Math.random() 
 
 // ---------- save ----------
 const KEY = 'baubleBurst.v1';
-const fresh = () => ({ un: 1, st: {}, best: {}, xp: 0, inv: { star: 1 }, sfx: true, mus: true, tot: {}, daily: { last: '', streak: 0 }, head: 0, ornSeen: {}, coins: 0, helpers: ['blitzy'], helper: 'blitzy', trails: ['glow'], trail: 'glow', skins: ['classic'], skin: 'classic', parts: [], gifts: [], made: null, ms: [{ s: 0, i: 0, base: 0, best: 0 }, { s: 1, i: 0, base: 0, best: 0 }] });
+const fresh = () => ({ un: 1, st: {}, best: {}, xp: 0, inv: { star: 1 }, sfx: true, mus: true, tot: {}, daily: { last: '', streak: 0 }, head: 0, ornSeen: {}, coins: 0, helpers: ['blitzy'], helper: 'blitzy', trails: ['glow'], trail: 'glow', skins: ['classic'], skin: 'classic', parts: [], gifts: [], made: null, mkSeen: 0, when: {}, ms: [{ s: 0, i: 0, base: 0, best: 0 }, { s: 1, i: 0, base: 0, best: 0 }] });
 let S = fresh();
 // Players: each profile keeps its own save (doors, stars, missions, star baubles). Sound settings are shared.
 // A guest's progress lasts only while the game is open. The old single save goes to the first profile made.
@@ -132,6 +132,8 @@ function load(raw) {
   if (!Array.isArray(S.keeps)) S.keeps = Array.from({ length: Math.min(7, (S.daily && S.daily.streak) || 0) }, (_, i) => i === 6 ? 12 : i);
   S.keeps = S.keeps.filter(d => BB.KEEP[d]);
   if (!Array.isArray(S.parts)) S.parts = []; if (!Array.isArray(S.gifts)) S.gifts = [];
+  if (raw && raw.mkSeen == null) S.mkSeen = doorPartsWon();
+  if (!S.when || typeof S.when !== 'object') S.when = {};
   S.sfx = PL.sfx !== false; S.mus = PL.mus !== false;
 }
 function persist() {
@@ -673,6 +675,7 @@ function finish() {
   const prev = S.st[n] || 0, best = S.best[n] || 0, newBest = G.score > best;
   const orn = !prev ? { n, gold: stars === 3 } : stars === 3 && prev < 3 ? { n, gold: true, up: true } : null;
   if (stars > prev) { bump('stars', stars - prev); S.st[n] = stars; }
+  if (!prev) S.when[n] = Date.now(); if (stars === 3 && prev < 3) S.when[n + 'g'] = Date.now();
   if (newBest) S.best[n] = G.score;
   S.un = Math.max(S.un, Math.min(25, n + 1));
   bump('levels');
@@ -1537,6 +1540,13 @@ const QUICK = ['Merry Christmas!', 'Thinking of you', 'You’re a star', 'Miss y
 let bm = null, gift = null, thanks = null, picked = false, welcome = () => showCalendar();
 const ownPart = (k, id) => { const p = BM.part(k, id); return !p.price || !!(p.door && S.st[p.door]) || S.parts.includes(k + id) || (k + id === 'ia' && S.parts.includes('ta')); }; // rainbow caps used to come with the paint
 const doorPart = n => { for (const K of BM.KINDS) { const p = K.list.find(q => q.door === n); if (p) return { k: K.k, p }; } return null; };
+// the nudge to send a bauble comes when it means something, not after every door: the very first new part,
+// then only a special one (epic or legendary), and never twice in a day or on a day you've already sent one
+const DAY = 20 * 3600e3;
+const nudgeNow = p => !S.nudged || (p.rar >= 2 && Date.now() - S.nudged > DAY && Date.now() - (S.sentAt || 0) > DAY);
+// parts won at doors since you last opened the maker: the send button on your tree shows how many are new
+const doorPartsWon = () => BM.KINDS.reduce((a, K) => a + K.list.filter(p => p.door && S.st[p.door]).length, 0);
+const newParts = () => Math.max(0, doorPartsWon() - (S.mkSeen == null ? doorPartsWon() : S.mkSeen));
 const rareTag = r => `<span class="rare" style="--rc:${BM.RARE[r].c}"><i></i>${BM.RARE[r].n}</span>`;
 const tabOf = k => BM.KINDS.find(q => q.k === k).on || k;
 // the picture on a part's tile: the bauble as it would be with it. Caps are small, so those are shown close up
@@ -1548,6 +1558,7 @@ function showMaker(o = {}) {
   if (!bm || bm.step === 3) bm = { sp: BM.clean(S.made || Object.assign({}, BM.DEF, { c: 'rps'[Math.floor(Math.random() * 3)], x: 'b' })), had: {}, tab: 's', step: 1, f: me && !me.guest ? me.name : '', t: '', m: '' };
   if (o.to !== undefined) bm.t = o.to;
   if (o.kind) { bm.tab = tabOf(o.kind); bm.sp[o.kind] = o.part; }
+  S.mkSeen = doorPartsWon(); persist();
   bm.step = 1; drawMaker();
 }
 function drawMaker() {
@@ -1580,7 +1591,6 @@ function paintMaker(pop) {
   const grid = $('#mkGrid'), top = bm.seen === bm.tab ? grid.scrollTop : 0, had = document.activeElement, fk = had && ov.contains(had) && had.dataset.kind && had.dataset.id ? `[data-act="${had.dataset.act}"][data-kind="${had.dataset.kind}"][data-id="${had.dataset.id}"]` : '';
   // remember the last part you own of each kind, to go back to after trying something on
   for (const K of BM.KINDS) if (ownPart(K.k, bm.sp[K.k])) bm.had[K.k] = bm.sp[K.k];
-  const lockedK = BM.KINDS.map(q => q.k).sort((a, b) => (tabOf(b) === bm.tab) - (tabOf(a) === bm.tab)).find(k => !ownPart(k, bm.sp[k]));
   paintStage(pop);
   $('#mkTabs').innerHTML = BM.KINDS.filter(K => !K.on).map(K => `<button role="tab" data-act="mktab" data-kind="tab" data-id="${K.k}" class="${K.k === bm.tab ? 'on' : ''}" aria-selected="${K.k === bm.tab}">${K.n}${BM.KINDS.some(q => tabOf(q.k) === K.k && !ownPart(q.k, bm.sp[q.k])) ? '<i aria-label="locked part"></i>' : ''}</button>`).join('');
   const K = BM.KINDS.find(q => q.k === bm.tab), M = BM.KINDS.find(q => q.on === bm.tab), hat = { a: 'Santa Hat', c: 'Crown' }[bm.sp.x];
@@ -1605,10 +1615,11 @@ function paintMaker(pop) {
   const ff = fk && ov.querySelector(fk); if (ff) ff.focus({ preventScroll: true });
   // try anything on; what you haven't unlocked yet has to be earned or bought before it can be sent
   const box = $('#mkAct');
-  if (lockedK) {
-    const p = BM.part(lockedK, bm.sp[lockedK]), can = S.coins >= p.price;
-    box.innerHTML = `<div class="mk-need"><span><b>${esc(p.n)}</b>${rareTag(p.rar)}<small>${p.door ? `Win door ${p.door}${can ? ', or unlock it now' : ` or save ${fmt(p.price - S.coins)} more`}` : can ? 'Unlock it to use it' : `${fmt(p.price - S.coins)} more coins to go`}</small></span>
-      <button class="btn" data-act="mkown">Undo</button><button class="btn buy ${can ? 'primary' : 'short'}" data-act="mkbuy" data-kind="${lockedK}" data-id="${p.id}" aria-label="Unlock ${esc(p.n)} for ${p.price} coins">${IC.coin}${p.price}</button></div>`;
+  const lk = lockedParts();
+  if (lk.length) {
+    const total = lk.reduce((t, q) => t + q.p.price, 0), can = S.coins >= total, one = lk.length === 1 && lk[0].p;
+    box.innerHTML = `<div class="mk-need"><span><b>${one ? esc(one.n) : `${lk.length} parts to unlock`}</b>${one ? rareTag(one.rar) : ''}<small>${can ? 'Unlock to send it' : `${fmt(total - S.coins)} more coins needed`}</small></span>
+      <button class="btn" data-act="mkown">Undo</button><button class="btn buy ${can ? 'primary' : 'short'}" data-act="mkbuy" aria-label="Unlock ${one ? esc(one.n) : `all ${lk.length} parts`} for ${total} coins">${IC.coin}${fmt(total)}</button></div>`;
   } else box.innerHTML = `<div class="row"><button class="btn mk-dice" data-act="mkdice" aria-label="Surprise me: mix a bauble from your parts">🎲<span>Surprise me</span></button><button class="btn primary" data-act="mkmsg">Next</button></div>`;
 }
 // fade the edge of the list while there's more to scroll to
@@ -1630,12 +1641,26 @@ function makerDice() {
   }
   A.swap(); paintMaker(1);
 }
+// everything on the bauble you haven't unlocked yet: try on as much as you like, then unlock it all in one go
+const lockedParts = () => BM.KINDS.filter(K => !ownPart(K.k, bm.sp[K.k])).map(K => ({ k: K.k, p: BM.part(K.k, bm.sp[K.k]) }));
 function buyPart(el) {
-  const k = el.dataset.kind, id = el.dataset.id, p = BM.part(k, id); if (ownPart(k, id)) return;
-  if (S.coins < p.price) { restart(el.closest('.mk-need'), 'nope'); A.thunk(); return; }
-  const before = S.coins; S.coins -= p.price; S.parts.push(k + id); persist();
-  ov.querySelectorAll('#mkAct .btn').forEach(b => { b.disabled = true; }); flyCoins($('#wallet'), $('#mkB'), 8); countTo($('#wallet b'), before, S.coins);
+  const lk = lockedParts(), total = lk.reduce((t, q) => t + q.p.price, 0); if (!lk.length) return;
+  if (S.coins < total) { A.thunk(); restart(el.closest('.mk-need'), 'nope'); return showShort(lk, total); }
+  const before = S.coins; S.coins -= total; for (const q of lk) S.parts.push(q.k + q.p.id); persist();
+  ov.querySelectorAll('#mkAct .btn').forEach(b => { b.disabled = true; }); flyCoins($('#wallet'), $('#mkB'), Math.min(14, 6 + lk.length * 2)); countTo($('#wallet b'), before, S.coins);
   setTimeout(() => { A.buy(); if ($('#mkGrid')) paintMaker(1); }, 620);
+}
+// not enough coins yet: what's missing, and the ways to get there
+function showShort(lk, total) {
+  closeStory(true);
+  const need = total - S.coins, door = nextDoor(), rows = lk.map(q => `<li><span class="sh-p">${partArt(bm.sp, q.k, q.p.id)}</span><span><b>${esc(q.p.n)}</b><small>${q.p.door ? (S.st[q.p.door] ? 'Yours' : `Free when you win door ${q.p.door}`) : 'Coins only'}</small></span><em>${IC.coin}${fmt(q.p.price)}</em></li>`).join('');
+  ov.insertAdjacentHTML('beforeend', `<div class="story-wrap mk-short" data-act="storyx"><div class="story" data-act="stay" role="dialog" aria-label="Not enough coins yet">
+    <button class="iconbtn st-x" data-act="storyx" aria-label="Close">✕</button>
+    <h2>${fmt(need)} more coins</h2><p class="st-from">You have ${IC.coin}<b>${fmt(S.coins)}</b> of ${IC.coin}<b>${fmt(total)}</b></p>
+    <ul class="sh-list">${rows}</ul>
+    <div class="sh-ways"><button class="btn primary" data-act="door" data-n="${door}">${IC.play}Earn coins: play door ${door}</button>
+      <button class="btn" data-act="mkown">Take off the locked parts</button>
+      <button class="btn sh-cash" disabled aria-disabled="true">Buy coins<span>Coming soon</span></button></div></div></div>`);
 }
 // ---- sending ----
 const canShare = () => !!navigator.share && matchMedia('(pointer: coarse)').matches; // phones and tablets: straight to their chat apps
@@ -1650,7 +1675,7 @@ async function sendBauble(share) {
   const url = giftURL(makerCode()); let how = '';
   if (share) { try { await navigator.share({ title: 'Bauble Burst', text: giftText(), url }); how = 'shared'; } catch (e) { if (e && e.name === 'AbortError') return; } }
   if (!how) how = await copyText(url) ? 'copied' : 'manual';
-  S.made = BM.clean(bm.sp); bump('sent'); persist();
+  S.made = BM.clean(bm.sp); S.sentAt = Date.now(); bump('sent'); persist();
   const to = BM.tidy(bm.t, BM.LIM.t); bm.step = 3; A.sweep();
   showOv(`<div class="sheet maker sent"><div class="mk-stage"><div class="mk-b fly" id="mkB">${BM.svg(bm.sp)}</div></div>
     <h2>${how === 'shared' ? 'It’s on its way!' : how === 'copied' ? 'Link copied!' : 'Here’s your link'}</h2>
@@ -1691,7 +1716,7 @@ function acceptGift() {
 function placeGift() {
   const g = gift; clearGift();
   let i = S.gifts.findIndex(x => x.c === g.code); // opening the same link twice doesn't give you two
-  if (i < 0) i = S.gifts.push({ c: g.code }) - 1;
+  if (i < 0) { i = S.gifts.push({ c: g.code }) - 1; S.when['g' + i] = Date.now(); }
   const id = 'g' + i; if (!S.deco[id]) S.deco[id] = freeSpot([150, 196]);
   persist(); thanks = g; showHub('tree', { hung: id, quiet: 1 }); A.bell(); setTimeout(() => A.tink(4), 350);
 }
@@ -1714,12 +1739,12 @@ function tabBadge(id) {
 }
 function tabIcon(id) { const me = player(); return id === 'me' ? `<span class="tb-av" style="--av:${me.bg}">${me.ic}</span>` : TAB_IC[id]; }
 function tabbarHTML() {
-  return `<nav class="tabbar" role="tablist" aria-label="Menu" style="--i:${tabI(hubTab)}"><span class="tb-ind" aria-hidden="true"></span>${TABS.map(t =>
+  return `<nav class="tabbar ${tabI(hubTab) < 0 ? 'none' : ''}" role="tablist" aria-label="Menu" style="--i:${Math.max(0, tabI(hubTab))}"><span class="tb-ind" aria-hidden="true"></span>${TABS.map(t =>
     `<button role="tab" class="tb ${t.id === hubTab ? 'on' : ''}" aria-selected="${t.id === hubTab}" data-act="tab" data-id="${t.id}"><span class="tb-ic">${tabIcon(t.id)}${tabBadge(t.id)}</span><span class="tb-l">${t.l}</span></button>`).join('')}</nav>`;
 }
 function showHub(tab, opt = {}) {
   if (!player()) return PL.list.length ? showPlayers() : showEditor(null, true);
-  pauseGame(); hideBrief(); if (!G.inLevel) hideCard();
+  pauseGame(); hideBrief(); if (!G.inLevel) hideCard(); closeStory(true);
   const prev = hubTab; hubTab = tab || hubTab; if (hubTab !== 'tree') thanks = null;
   const dir = Math.sign(tabI(hubTab) - tabI(prev));
   const pane = `<section class="hub-pane p-${hubTab} ${prev === hubTab && ov.querySelector('.hub') ? 'same' : ''}" role="tabpanel" style="--dx:${dir * 26}px">${{ play: playHTML, tree: treeHTML, shop: () => shopHTML(opt.just), me: meHTML }[hubTab](opt)}</section>`;
@@ -1728,7 +1753,7 @@ function showHub(tab, opt = {}) {
     : hubTab !== 'play' ? `<button class="iconbtn hub-x" data-act="tab" data-id="play" aria-label="Back to the calendar" title="Back to the calendar">✕</button>` : '';
   const hub = ov.classList.contains('show') && ov.querySelector('.hub');
   if (hub) { // keep the tab bar, so its highlight glides over to the new tab
-    const nav = hub.querySelector('.tabbar'); nav.style.setProperty('--i', tabI(hubTab));
+    const nav = hub.querySelector('.tabbar'); nav.style.setProperty('--i', tabI(hubTab)); nav.classList.remove('none');
     nav.querySelectorAll('.tb').forEach(b => { const on = b.dataset.id === hubTab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); b.querySelector('.tb-ic').innerHTML = tabIcon(b.dataset.id) + tabBadge(b.dataset.id); });
     const old = hub.querySelector('.hub-pane'), keep = prev === hubTab ? old.scrollTop : 0;
     old.outerHTML = pane; hub.querySelector('.hub-pane').scrollTop = keep;
@@ -1736,6 +1761,7 @@ function showHub(tab, opt = {}) {
   } else showOv(`<div class="hub">${pane}${tabbarHTML()}${close}</div>`, true);
   if (prev !== hubTab && !opt.quiet) { const b = ov.querySelector('.tb.on .tb-ic'); if (b) restart(b, 'pop'); }
   if (hubTab === 'tree') bindTree(opt);
+  fitPane();
   // today's present offers itself once a day, on the Play tab (never mid-game); its chip stays as the way back
   if (hubTab === 'play' && !G.inLevel && dailyAvail() && S.daily.shown !== dayKey()) {
     S.daily.shown = dayKey(); persist();
@@ -1868,7 +1894,7 @@ function unwrap(el) {
   const g = GIFTS7[info.idx], kd = nextKeep(g.gold), keep = BB.KEEP[kd].name;
   S.daily = { last: dayKey(), streak: info.day };
   if (g.star) S.inv.star += g.star; if (g.xp) S.xp += g.xp; if (g.coins) S.coins += g.coins; if (g.head) S.head = (S.head || 0) + 1;
-  S.keeps.push(kd);
+  S.when['k' + S.keeps.length] = Date.now(); S.keeps.push(kd);
   persist(); updPlayer(); calMini();
   el.classList.add('shake'); A.rip();
   setTimeout(() => {
@@ -1958,7 +1984,7 @@ function treeHTML(opt = {}) {
     <div class="tree-box" id="treeBox">${treeSVG()}${items.join('')}</div>
     <p class="orn-cap" aria-live="polite">${cap}</p>
     ${thanks ? `<div class="row thanks"><button class="btn primary" data-act="door" data-n="${nextDoor()}">${IC.play}Play door ${nextDoor()}</button><button class="btn" data-act="maker" data-to="${esc(thanks.f)}">${thanks.f ? 'Send one back' : 'Make one to send'}</button></div>`
-      : `<button class="btn send-b" data-act="maker">${giftSVG()}<span><b>Make a bauble for someone</b><small>Design it, add a message, send the link</small></span></button>`}
+      : `<button class="btn send-b" data-act="maker">${giftSVG()}<b>Send a bauble</b>${newParts() ? `<span class="sb-new">${newParts()} new</span>` : ''}</button>`}
     <div class="orn-box ${un.length ? '' : 'empty'}" id="ornBox"><div class="ob-h"><b>Ornament box</b>${un.length ? `<span class="ob-n">${un.length} to hang</span><button class="linkbtn" data-act="autohang">Hang them for me</button>` : '<span class="ob-n">empty</span>'}</div>
       ${un.length ? `<div class="tray">${tray}</div>` : ''}</div></div>`;
 }
@@ -1991,11 +2017,44 @@ function unhangOrn(n) {
 function jiggleOrn(el) {
   const n = oid(el.dataset.n);
   el.classList.remove('drop', 'shine', 'jig'); void el.offsetWidth; el.classList.add('jig');
-  A.tink(ornTone(n));
-  const cap = ov.querySelector('.orn-cap');
-  if (cap) cap.innerHTML = ornFrom(n);
+  A.tink(ornTone(n)); // its story card tells the rest
 }
 // where an ornament came from, shown when you tap it (on the tree or in the box)
+// an ornament's story: a closer look, where it came from, and (for a bauble from a friend) their message
+const onDay = t => t ? ` on ${new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'long' })}` : '';
+function showStory(n) {
+  const hub = ov.querySelector('.hub'); if (!hub) return;
+  closeStory(true);
+  const gold = ornGold(n), name = esc(ornName(n));
+  let tag = '', body = '', go = '';
+  if (isGift(n)) {
+    const g = giftD(n), f = esc(g.f || 'a friend');
+    tag = `<span class="st-tag friend">🎁 A gift</span>`;
+    body = `<p class="st-from">From <b>${f}</b>${g.t ? ` to <b>${esc(g.t)}</b>` : ''}</p>
+      ${g.m ? `<div class="st-note"><p>${esc(g.m)}</p><span>${g.f ? '— ' + f : ''}</span></div>` : ''}<p class="st-when">${S.when[n] ? 'Arrived' + onDay(S.when[n]) : ''}</p>`;
+    go = `<button class="btn primary" data-act="maker" data-to="${esc(g.f || '')}">Send one back</button>`;
+  } else if (isKeep(n)) {
+    tag = `<span class="st-tag keep">${gold ? '✨ Golden keepsake' : 'Keepsake'}</span>`;
+    body = `<p class="st-from">Tucked inside a daily present${onDay(S.when[n])}</p><p class="st-when">A new present waits every day you come back.</p>`;
+  } else {
+    const L = levelDef(n), th = BB.THEMES[L.theme], st = S.st[n] || 0;
+    tag = gold ? `<span class="st-tag gold">✨ Golden</span>` : '';
+    body = `<p class="st-from">${n === 25 ? 'The star for the very top, won' : 'Won'} behind <b>door ${n}</b>${th ? ` · ${esc(th.name)}` : ''}${onDay(S.when[n])}</p>
+      <div class="st-stars">${[1, 2, 3].map(j => `<span class="${j <= st ? 'on' : ''}">${IC.star}</span>`).join('')}<small>Best ${fmt(S.best[n] || 0)}</small></div>
+      <p class="st-when">${gold ? `It turned golden when you won all 3 stars${onDay(S.when[n + 'g'])}.` : 'Win all 3 stars at this door and it turns golden.'}</p>`;
+    go = gold ? '' : `<button class="btn primary" data-act="door" data-n="${n}">${IC.play}Play door ${n}</button>`;
+  }
+  hub.insertAdjacentHTML('beforeend', `<div class="story-wrap" data-act="storyx"><div class="story ${gold ? 'gold' : ''} ${isGift(n) ? 'friend' : ''}" data-act="stay" role="dialog" aria-label="${name}">
+    <button class="iconbtn st-x" data-act="storyx" aria-label="Close">✕</button>
+    <div class="st-art ${ornCls(n)}"><i class="st-glow"></i>${ornArt(n)}<i class="st-tw a"></i><i class="st-tw b"></i><i class="st-tw c"></i></div>
+    ${tag}<h2>${name}</h2>${body}<div class="st-go">${go}</div></div></div>`);
+  if (gold) setTimeout(() => A.tink(ornTone(n) + 7), 120); else A.whoosh && A.whoosh();
+}
+function closeStory(now) {
+  const w = ov.querySelector('.story-wrap'); if (!w) return false;
+  if (now || reduce) { w.remove(); return true; }
+  w.classList.add('out'); setTimeout(() => w.remove(), 220); return true;
+}
 function ornFrom(n) {
   if (isGift(n)) { const g = giftD(n); return `<b>${esc(ornName(n))}</b> · from ${esc(g.f || 'a friend')}${g.m ? `<span class="cap-msg">“${esc(g.m)}”</span>` : ''}`; }
   return isKeep(n) ? `<b>${esc(ornName(n))}</b> · a keepsake from a daily present`
@@ -2028,9 +2087,9 @@ function bindTree() {
       removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
       box.classList.remove('over');
       if (!ghost) { // a tap
-        if (onTree) jiggleOrn(el);
+        if (onTree) { jiggleOrn(el); setTimeout(() => showStory(n), 160); }
         else { const was = treeSel === n; ov.querySelectorAll('.torn.sel').forEach(t => t.classList.remove('sel')); treeSel = was ? 0 : n; if (!was) el.classList.add('sel'); A.click();
-          const cap = ov.querySelector('.orn-cap'); if (cap) cap.innerHTML = treeSel ? ornFrom(n) : ''; }
+          const cap = ov.querySelector('.orn-cap'); if (cap) cap.innerHTML = treeSel ? ornFrom(n) : ''; fitPane(); }
         return;
       }
       const gw = ghost.offsetWidth, [tx, ty, inBox] = toTree(ev.clientX, ev.clientY - gw * 1.25 * .5);
@@ -2086,29 +2145,35 @@ function needBar(it) {
   return S.coins >= it.price ? '' : `<span class="hc-need" aria-hidden="true"><i style="width:${(S.coins / it.price * 100).toFixed(1)}%"></i></span><small class="hc-left">${fmt(it.price - S.coins)} more coins to go</small>`;
 }
 function showShop(just, tab) { if (tab) shopTab = tab; showHub('shop', { just, quiet: !!just || !!tab }); }
+// the Workshop fits one screen: a row of things to tap, and one panel about whichever you tapped.
+// Tap something you own and you're using it; tap something locked and its price is right there.
+const shopSel = {};
+const shopFocus = () => shopSel.cur || ['helper', S.helper];
 function shopHTML(just) {
-  const helpers = Object.entries(HELPERS).map(([id, h]) => {
-    const own = S.helpers.includes(id), on = S.helper === id;
-    const act = on ? `<span class="hc-on">✓ With you</span>` : own ? `<button class="btn" data-act="equip" data-kind="helper" data-id="${id}">Take along</button>` : priceBtn('helper', id, h);
-    return `<div class="hcard ${on ? 'on' : ''} ${own ? 'own' : 'locked'} ${just === id ? 'just' : ''}" style="--hc:${h.col}">
-      <span class="hc-art"><img src="${sprURL(h.spr)}" alt=""></span>
-      <span class="hc-txt"><b>${esc(h.full || h.name)}</b><span>${esc(h.blurb)}</span>${own ? '' : needBar(h)}</span>
-      <span class="hc-act">${act}</span></div>`;
-  }).join('');
-  const tile = (kind, id, it, url) => {
-    const k = SHOP[kind], own = S[k.own].includes(id), on = S[k.pick] === id;
-    const act = on ? `<span class="hc-on">✓ In use</span>` : own ? `<button class="btn" data-act="equip" data-kind="${kind}" data-id="${id}">Use</button>` : priceBtn(kind, id, it);
-    return `<div class="scard ${kind} ${on ? 'on' : ''} ${own ? 'own' : 'locked'} ${just === id ? 'just' : ''}"${it.blurb ? ` title="${esc(it.blurb)}"` : ''}>
-      <span class="sc-art"><img src="${url}" alt=""></span><b>${esc(it.name)}</b>${act}</div>`;
+  const [fk, fid] = shopFocus();
+  const art = (kind, id, it) => kind === 'helper' ? sprURL(it.spr) : kind === 'trail' ? trailURL(id) : skinURL(id);
+  const tile = (kind, id, it) => {
+    const k = SHOP[kind], own = S[k.own].includes(id), on = S[k.pick] === id, sel = fk === kind && fid === id;
+    return `<button class="wt ${kind} ${on ? 'on' : ''} ${own ? '' : 'locked'} ${sel ? 'sel' : ''} ${just === id ? 'just' : ''}" data-act="wsel" data-kind="${kind}" data-id="${id}" style="--hc:${it.col || '#ffd166'}" aria-pressed="${sel}" aria-label="${esc(it.full || it.name)}${on ? ', in use' : own ? '' : `, ${it.price} coins`}">
+      <span class="wt-art"><img src="${art(kind, id, it)}" alt=""></span><b>${esc(it.name)}</b>${on ? `<span class="wt-on" aria-hidden="true">✓</span>` : own ? '' : `<span class="wt-p">${IC.coin}${it.price}</span>`}</button>`;
   };
-  const style = `<h3 class="shop-h">Shot trails</h3><div class="scards">${Object.entries(TRAILS).map(([id, it]) => tile('trail', id, it, trailURL(id))).join('')}</div>
-    <h3 class="shop-h">Launchers</h3><div class="scards">${Object.entries(SKINS).map(([id, it]) => tile('skin', id, it, skinURL(id))).join('')}</div>`;
-  const isH = shopTab === 'helper';
+  const row = kind => `<div class="wts ${kind}">${Object.entries(SHOP[kind].reg()).map(([id, it]) => tile(kind, id, it)).join('')}</div>`;
+  // the panel: what it is, what it does, and the one thing to do with it
+  const k = SHOP[fk], it = k.reg()[fid], own = S[k.own].includes(fid), on = S[k.pick] === fid;
+  const act = on ? `<span class="hc-on">✓ ${fk === 'helper' ? 'With you' : 'In use'}</span>` : own ? `<button class="btn" data-act="equip" data-kind="${fk}" data-id="${fid}">${fk === 'helper' ? 'Take along' : 'Use'}</button>` : priceBtn(fk, fid, it);
+  const what = fk === 'helper' ? it.blurb : fk === 'trail' ? it.blurb : 'A finish for your launcher.';
+  const det = `<div class="wdet ${fk} ${own ? '' : 'locked'}" style="--hc:${it.col || '#ffd166'}"><span class="wd-art"><img src="${art(fk, fid, it)}" alt=""></span>
+    <span class="wd-txt"><b>${esc(it.full || it.name)}</b><span>${esc(what)}</span>${own ? '' : needBar(it)}</span><span class="hc-act">${act}</span></div>`;
   return (`<div class="sheet shop"><div class="shop-head"><h2>Santa's Workshop</h2><span class="wallet" id="wallet" aria-label="${S.coins} Jingle Coins">${IC.coin}<b>${fmt(S.coins)}</b></span></div>
-    <div class="seg" role="tablist"><button role="tab" aria-selected="${isH}" class="${isH ? 'on' : ''}" data-act="shoptab" data-id="helper">Helpers</button><button role="tab" aria-selected="${!isH}" class="${isH ? '' : 'on'}" data-act="shoptab" data-id="style">Style</button></div>
-    ${isH ? `<p class="sub">Pick the helper who rides along with you. They all charge from the same meter as you pop.</p><div class="hcards">${helpers}</div>`
-      : `<p class="sub">Just for looks: your bauble's colour always shows.</p>${style}`}
-    <p class="hint">Earn Jingle Coins by clearing new doors, winning new stars, finishing missions and opening daily presents.</p></div>`);
+    <h3 class="shop-h">Helpers</h3>${row('helper')}<h3 class="shop-h">Shot trails</h3>${row('trail')}<h3 class="shop-h">Launchers</h3>${row('skin')}
+    ${det}
+    <p class="hint">Earn Jingle Coins by clearing doors, winning stars, finishing missions and opening daily presents.</p></div>`);
+}
+function wSel(el) {
+  const kind = el.dataset.kind, id = el.dataset.id, k = SHOP[kind];
+  shopSel.cur = [kind, id];
+  if (S[k.own].includes(id) && S[k.pick] !== id) { pickItem(kind, id); persist(); A.swap(); showShop(id); return; }
+  A.click(); showShop();
 }
 // coins leap from your wallet into the thing you bought
 function flyCoins(from, to, n) {
@@ -2133,7 +2198,7 @@ function pickItem(kind, id) {
   if (kind === 'helper' && G.inLevel) { G.hp = id; paintPow(); }
 }
 function buyItem(el) {
-  const kind = el.dataset.kind || 'helper', k = SHOP[kind], id = el.dataset.id, it = k && k.reg()[id], card = el.closest('.hcard,.scard');
+  const kind = el.dataset.kind || 'helper', k = SHOP[kind], id = el.dataset.id, it = k && k.reg()[id], card = el.closest('.wdet') || ov.querySelector(`.wt[data-id="${el.dataset.id}"]`);
   if (!it || S[k.own].includes(id)) return;
   if (S.coins < it.price) { restart(card, 'nope'); A.thunk(); return; }
   const before = S.coins;
@@ -2315,8 +2380,9 @@ function showWin(stars, xp, newBest, best, orn, coins = 0) {
     <span class="ow-o">${BB.ornSVG(orn.n, orn.gold)}</span><span class="ow-t"><b>${orn.up ? 'It turned golden!' : orn.n === 25 ? 'The tree-topper star!' : orn.gold ? 'New golden ornament!' : 'New ornament!'}</b>
     <small>${esc(o.name)} ${orn.up && S.deco[orn.n] ? 'shines on your tree · <u>see it</u>' : 'is in your ornament box · <u>hang it</u>'}</small></span></button>` : '';
   // each door's first win also gives a part for the baubles you make: a natural moment to send one
-  const np = orn && !orn.up && doorPart(G.n);
-  const pw = np ? `<button class="orn-win part ${np.k === 't' ? 'zoom' : ''}" data-act="maker" data-kind="${np.k}" data-part="${np.p.id}"><span class="ow-o">${partArt(Object.assign({}, BM.DEF, { p: 'n' }), np.k, np.p.id)}</span><span class="ow-t"><b>New for your baubles: ${esc(np.p.n)}</b><small><u>Make one for someone</u></small></span></button>` : '';
+  const np = orn && !orn.up && doorPart(G.n), ask = np && nudgeNow(np.p);
+  if (ask) { S.nudged = Date.now(); persist(); }
+  const pw = ask ? `<button class="orn-win part ${np.k === 't' ? 'zoom' : ''}" data-act="maker" data-kind="${np.k}" data-part="${np.p.id}"><span class="ow-o">${partArt(Object.assign({}, BM.DEF, { p: 'n' }), np.k, np.p.id)}</span><span class="ow-t"><b>New for your baubles: ${esc(np.p.n)}</b><small><u>Make one for someone</u></small></span></button>` : '';
   const words = ['Tree-mendous!', 'Sleigh-tastic!', 'Jolly good!', 'Pure magic!', 'Snow-sational!'];
   showCard(`<div class="sheet">${chips()}<h2>${G.n === 25 ? 'Merry Christmas!' : words[G.n % words.length]}</h2>
     <div class="stars">${[1, 2, 3].map(j => `<span class="${j <= stars ? 'on' : ''}" style="animation-delay:${(.15 + j * .35).toFixed(2)}s">${IC.star}</span>`).join('')}</div>
@@ -2341,9 +2407,13 @@ function showLose() {
 function showPause() {
   pauseGame();
   const me = player();
-  showOv(`<div class="sheet"><h2>Paused</h2><p class="sub">Door ${G.n} · ${esc(G.th.name)}${me ? ` · ${esc(me.name)}` : ''}</p>
-    <div class="menu-list"><button class="btn primary" data-act="resume">${IC.play}Resume</button><button class="btn" data-act="restart">${IC.redo}Restart door</button><button class="btn" data-act="cal">${IC.cal}Advent calendar</button></div>
-    ${toggles()}<details class="howto"><summary>How to play</summary>${briefHTML('keys').replace(/<h3>.*?<\/h3>|<div class="b-hint">.*?<\/div>/g, '')}</details><div class="missions-box"><h3 style="margin:0 0 8px">Missions</h3>${missionsHTML()}</div></div>`);
+  // the menu is the hub with the door paused on top: the tab bar below always shows where else you can go
+  const sheet = `<div class="sheet pause"><h2>Paused</h2><p class="sub">Door ${G.n} · ${esc(G.th.name)}${me ? ` · ${esc(me.name)}` : ''}</p>
+    <div class="menu-list"><button class="btn primary" data-act="resume">${IC.play}Back to door ${G.n}</button><button class="btn" data-act="restart">${IC.redo}Restart door</button></div>
+    ${toggles()}<details class="howto"><summary>How to play</summary>${briefHTML('keys').replace(/<h3>.*?<\/h3>|<div class="b-hint">.*?<\/div>/g, '')}</details><div class="missions-box"><h3 style="margin:0 0 8px">Missions</h3>${missionsHTML()}</div></div>`;
+  if (!player()) return showOv(sheet);
+  hubTab = 'pause';
+  showOv(`<div class="hub"><section class="hub-pane p-pause" role="tabpanel">${sheet}</section>${tabbarHTML()}<button class="iconbtn hub-x" data-act="resume" aria-label="Back to door ${G.n}" title="Back to door ${G.n}">✕</button></div>`, true);
 }
 function begin() {
   hideOv(); G.state = 'aim'; G.inLevel = true; G.scroll = scrollTarget() - 420; G.spd = 2.6; G.showGuide = false;
@@ -2368,7 +2438,7 @@ function act(a, n, el) {
     case 'mktab': bm.tab = el.dataset.id; A.swap(); paintMaker(); break;
     case 'mkpick': makerPick(el.dataset.kind, el.dataset.id); break;
     case 'mkdice': makerDice(); break;
-    case 'mkown': for (const K of BM.KINDS) if (!ownPart(K.k, bm.sp[K.k])) bm.sp[K.k] = bm.had[K.k] || BM.DEF[K.k]; A.swap(); paintMaker(1); break;
+    case 'mkown': closeStory(true); for (const K of BM.KINDS) if (!ownPart(K.k, bm.sp[K.k])) bm.sp[K.k] = bm.had[K.k] && ownPart(K.k, bm.had[K.k]) ? bm.had[K.k] : BM.DEF[K.k]; A.swap(); paintMaker(1); break;
     case 'mkbuy': buyPart(el); break;
     case 'mkmsg': bm.step = 2; drawMaker(); break;
     case 'mkback': bm.step = 1; drawMaker(); break;
@@ -2401,6 +2471,8 @@ function act(a, n, el) {
     case 'reset': resetProgress(el); break;
     case 'buy': buyItem(el); break;
     case 'equip': equipItem(el); break;
+    case 'wsel': wSel(el); break;
+    case 'storyx': closeStory(); break;
     case 'shoptab': if (el.dataset.id !== shopTab) { A.click(); showShop(null, el.dataset.id); } break;
     case 'delp': removePlayer(el); break;
     case 'mus': S.mus = !S.mus; A.setMusic(S.mus); persist(); paintToggle(el, 'mus'); break;
@@ -2479,7 +2551,7 @@ cvs.addEventListener('pointerup', e => {
 });
 cvs.addEventListener('pointercancel', () => { aiming = false; });
 cvs.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !aiming) G.showGuide = false; });
-document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) act(b.dataset.act, +b.dataset.n || 0, b); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && b.dataset.act !== 'stay') act(b.dataset.act, +b.dataset.n || 0, b); });
 document.addEventListener('input', e => { if (e.target.id === 'pname' && draft) draft.name = e.target.value; if (bm && e.target.dataset.mk) { bm[e.target.dataset.mk] = e.target.value; makerNote(); } });
 document.addEventListener('focusin', e => { if (e.target.id === 'pname') e.target.select(); });
 addEventListener('keydown', e => {
@@ -2488,7 +2560,7 @@ addEventListener('keydown', e => {
   if (e.target && e.target.id === 'pname') { if (k2 === 'enter') { e.preventDefault(); act('savep'); } return; }
   if (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return; // typing a message, not playing
   if (k2 === 'f' && !e.repeat && !e.ctrlKey && !e.metaKey) { goFull(); return; }
-  if (ov.classList.contains('show')) { if (k2 === 'escape') { const x = ov.querySelector('.hub-x'); if (x) x.click(); else if (G.inLevel) resume(); } return; }
+  if (ov.classList.contains('show')) { if (k2 === 'escape') { if (closeStory()) return; const x = ov.querySelector('.hub-x'); if (x) x.click(); else if (G.inLevel) resume(); } return; }
   if (bcard.classList.contains('show')) return;
   hideBrief();
   if (k2 === 'arrowleft' || k2 === 'a') keys.l = 1;
@@ -2500,7 +2572,40 @@ addEventListener('keydown', e => {
   else if (k2 === 'escape' || k2 === 'p') showPause();
 });
 addEventListener('keyup', e => { const k2 = e.key.toLowerCase(); if (k2 === 'arrowleft' || k2 === 'a') keys.l = 0; if (k2 === 'arrowright' || k2 === 'd') keys.r = 0; });
-addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(layout, 120); });
+addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(() => { layout(); fitPane(); }, 120); });
+// on a phone, a tab never scrolls: the big picture on it (your tree, the calendar) shrinks to leave room for the rest
+function fitPane() {
+  const p = ov.querySelector('.hub-pane'); if (!p) return;
+  const el = p.querySelector('.tree-box, .p-play .cal'); if (!el) return;
+  el.style.width = ''; if (innerWidth >= 980) return;
+  const tall = el.matches('.cal') ? el.querySelector('.doors') : el;
+  for (let i = 0; i < 3; i++) {
+    const over = p.scrollHeight - p.clientHeight; if (over <= 1) break;
+    const w = el.getBoundingClientRect().width, h = tall.getBoundingClientRect().height;
+    el.style.width = Math.max(w * .4, w * (h - over - 2) / h) + 'px';
+  }
+}
+// a tip or popup always lands fully on screen: grown upwards from its button, then nudged in from any edge it would cross
+function keepIn(el, pad = 8) {
+  if (!el) return; el.style.translate = '';
+  const r = el.getBoundingClientRect(), W = innerWidth, H = innerHeight;
+  const dx = r.left < pad ? pad - r.left : r.right > W - pad ? Math.max(pad - r.left, W - pad - r.right) : 0;
+  const dy = r.top < pad ? pad - r.top : r.bottom > H - pad ? Math.max(pad - r.top, H - pad - r.bottom) : 0;
+  if (dx || dy) el.style.translate = `${Math.round(dx)}px ${Math.round(dy)}px`;
+}
+document.querySelectorAll('.pow').forEach(b => ['pointerenter', 'focusin'].forEach(e => b.addEventListener(e, () => keepIn(b.querySelector('.pow-tip')), { passive: true })));
+// on a touch screen a tip opens only when you press and hold a helper button, and closes the moment you let go
+// or touch anything else, so it can never be left covering the tree
+let tipT = 0, tipHeld = null;
+const tipOff = () => { clearTimeout(tipT); document.querySelectorAll('.pow.tipon').forEach(b => b.classList.remove('tipon')); };
+addEventListener('pointerdown', e => {
+  tipOff(); if (e.pointerType === 'mouse') return;
+  const b = e.target.closest && e.target.closest('.pow'); if (!b) return;
+  tipT = setTimeout(() => { keepIn(b.querySelector('.pow-tip')); b.classList.add('tipon'); tipHeld = b; A.click(); }, 450);
+}, { capture: true, passive: true });
+['pointerup', 'pointercancel'].forEach(ev => addEventListener(ev, () => { clearTimeout(tipT); if (tipHeld) { const b = tipHeld; tipHeld = null; setTimeout(() => b.classList.remove('tipon'), 1200); } }, { capture: true, passive: true }));
+// a long press that showed the tip doesn't also arm the helper
+addEventListener('click', e => { if (e.target.closest && e.target.closest('.pow') && document.querySelector('.pow.tipon')) { e.stopPropagation(); e.preventDefault(); } }, true);
 document.addEventListener('visibilitychange', () => { A.suspend(document.hidden); if (document.hidden && G.inLevel && G.state !== 'paused') showPause(); });
 
 ov.addEventListener('scroll', gridFade, { capture: true, passive: true });
@@ -2590,7 +2695,7 @@ if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) BB.debug = {
     for (let r = 0; r < G.grid.length; r++) for (let c = 0; c < (G.grid[r] || []).length; c++) { const w = G.grid[r][c]; if (w && w.t === 'deer' && max-- > 0) { G.grid[r][c] = null; release(r, c, w); } }
   },
   step(sec = 1, aim, shoot) { if (aim !== undefined) { G.aim = aim; G.showGuide = true; } if (shoot) fire(); for (let i = 0; i < sec * 60; i++) update(1 / 60); draw(); return [G.state, G.shots, G.score, G.left]; },
-  levelDef, dash: () => dash(),
+  levelDef, dash: () => dash(), finish: () => finish(), lose: () => showLose(), play: n => playDoor(n),
   // how often a reindeer dash would come: shots with big drops, per door, played by the bot
   dashStats(doors = [2, 5, 8, 11, 14, 18, 22], trials = 3) {
     let d4 = 0, d6 = 0, d8 = 0, shots = 0, runs = 0;
