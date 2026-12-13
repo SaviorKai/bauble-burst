@@ -33,6 +33,10 @@ const IC = {
   music: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>',
   lock: '<svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2.5" fill="#fff"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="#fff" stroke-width="2.4"/></svg>',
   play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5l11 7-11 7z"/></svg>',
+  full: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg>',
+  get: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/></svg>',
+  share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3.5M8.2 7 12 3.2 15.8 7M8 10.5H6v10h12v-10h-2"/></svg>',
+  addsq: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg>',
   redo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v5h5"/></svg>',
 };
 const goalIcon = g => (g === 'gifts' ? IC.gift : g === 'deer' ? IC.deer : IC.tree);
@@ -1469,8 +1473,61 @@ function showOv(html, hub) { ov.innerHTML = html; ov.classList.toggle('hubmode',
 function hideOv() { ov.classList.remove('show'); }
 function pauseGame() { if (!['paused', 'intro', 'done', 'lost', 'boot'].includes(G.state)) { G.prev = G.state; G.state = 'paused'; } }
 function resume() { hideOv(); if (G.state === 'paused') G.state = G.prev; }
-const toggles = () => `<div class="toggles"><button class="btn ${S.sfx ? '' : 'off'}" data-act="sfx">${IC.sound}Sound ${S.sfx ? 'on' : 'off'}</button><button class="btn ${S.mus ? '' : 'off'}" data-act="mus">${IC.music}Music ${S.mus ? 'on' : 'off'}</button></div>`;
+const toggles = () => `<div class="toggles"><button class="btn ${S.sfx ? '' : 'off'}" data-act="sfx">${IC.sound}Sound ${S.sfx ? 'on' : 'off'}</button><button class="btn ${S.mus ? '' : 'off'}" data-act="mus">${IC.music}Music ${S.mus ? 'on' : 'off'}</button>${fullBtn('btn')}</div>`;
 const chips = () => `<div class="chips"><span class="chip acc">Door ${G.n}</span><span class="chip">${esc(G.th.name)}</span></div>`;
+// ---------- install & full screen ----------
+// Android, Chrome and Edge hand us an install prompt to show when we like. iPhones and iPads don't, so there we
+// show the steps. The card sits under the Play button, never in the way; "Not now" hides it for a week, then for good.
+const IKEY = 'baubleBurst.app', WEEK = 6048e5;
+const appS = (() => { try { return JSON.parse(localStorage.getItem(IKEY) || '{}') || {}; } catch (e) { return {}; } })();
+function appSave(o) { Object.assign(appS, o); try { localStorage.setItem(IKEY, JSON.stringify(appS)); } catch (e) { /* storage unavailable */ } }
+const isMode = m => matchMedia(`(display-mode: ${m})`).matches;
+const UA = navigator.userAgent, isIOS = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
+const embedded = (() => { try { return window.top !== window; } catch (e) { return true; } })();
+const nativeFull = isMode('fullscreen'), installed = nativeFull || isMode('standalone') || isMode('minimal-ui') || navigator.standalone === true; // (read once, before any full-screen button is used)
+let askEvt = null, justInst = false;
+const canInstall = () => !installed && !embedded && (!!askEvt || (isIOS && /^http/.test(location.protocol)));
+function instCard() {
+  if (justInst) return `<div class="inst done"><img src="icons/icon-192.png" alt=""><span><b>Installed!</b><small>Open Bauble Burst from your home screen or apps</small></span></div>`;
+  if (!canInstall() || (appS.no || 0) > 1 || Date.now() - (appS.at || 0) < WEEK) return '';
+  return `<div class="inst"><img src="icons/icon-192.png" alt=""><span><b>Play full-screen</b><small>Add it as an app. Free, works offline</small></span><button class="btn" data-act="install">${askEvt ? 'Install' : 'Show me'}</button><button class="inst-x" data-act="noinstall" aria-label="Not now" title="Not now">✕</button></div>`;
+}
+const instBtn = () => canInstall() && !justInst ? `<button class="btn switchp" data-act="install">${IC.get}Install the game</button>` : '';
+function refreshInst() { const a = ov.querySelector('.inst-slot'), b = ov.querySelector('.inst-me'); if (a) a.innerHTML = instCard(); if (b) b.innerHTML = instBtn(); }
+async function install() {
+  if (!askEvt) return showIosSteps();
+  const e = askEvt; askEvt = null; // each prompt can be used once; the browser sends a new one if it may be asked again
+  try { e.prompt(); const c = await e.userChoice; if (c.outcome !== 'accepted') appSave({ no: (appS.no || 0) + 1, at: Date.now() }); } catch (err) { /* closed */ }
+  refreshInst();
+}
+function showIosSteps() {
+  const inApp = !/Safari\//.test(UA) || /FBAN|FBAV|Instagram/.test(UA); // opened inside another app, which can't add to the home screen
+  showOv(`<div class="sheet ios"><img class="ios-ic" src="icons/icon-192.png" alt=""><h2>Add it to your home screen</h2><p class="sub">Then it opens full-screen, like any other game.</p>
+    <ol>${inApp ? '<li><span class="n">!</span><span><b>Open this page in Safari first</b></span></li>' : ''}
+    <li><span class="n">${IC.share}</span><span><b>Tap Share</b><small>Can’t see it? Tap ••• first</small></span></li>
+    <li><span class="n">${IC.addsq}</span><span><b>Choose Add to Home Screen</b><small>Scroll down the list to find it</small></span></li>
+    <li><span class="n"><img src="icons/icon-192.png" alt=""></span><span><b>Open it from your home screen</b><small>It keeps its own progress, so add it before you get far</small></span></li></ol>
+    <button class="btn primary big" data-act="cal">Got it</button></div>`);
+}
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); askEvt = e; refreshInst(); });
+addEventListener('appinstalled', () => { askEvt = null; justInst = true; A.ready(); refreshInst(); });
+
+// full screen: a button (and F) in the browser; the installed game goes full-screen by itself on the first tap,
+// unless you left full screen last time. Not on iPhones and iPads: aiming downwards there would swipe you out of it.
+const canFull = !!document.fullscreenEnabled && !isIOS && !nativeFull;
+const fullName = () => document.fullscreenElement ? 'Exit full screen' : 'Full screen';
+const fullBtn = cls => canFull ? `<button class="${cls} fs" data-act="full">${IC.full}<span>${fullName()}</span></button>` : '';
+function goFull(on = !document.fullscreenElement) {
+  if (!canFull) return;
+  const p = on ? document.documentElement.requestFullscreen({ navigationUI: 'hide' }) : document.exitFullscreen();
+  if (p && p.catch) p.catch(() => { /* not allowed here */ });
+}
+document.addEventListener('fullscreenchange', () => {
+  if (installed) appSave({ full: document.fullscreenElement ? 1 : 0 });
+  document.querySelectorAll('.fs span').forEach(el => { el.textContent = fullName(); });
+});
+if (installed && canFull && appS.full !== 0) addEventListener('click', () => { if (!document.fullscreenElement) goFull(true); }, { once: true, capture: true });
+
 // ---------- the hub: four tabs (Play, My Tree, Workshop, Me) ----------
 // A tab bar along the bottom on phones, a rail on the left on wide screens. One screen at a time.
 const TAB_IC = {
@@ -1534,7 +1591,7 @@ function playHTML() {
   const gift = anyCleared() && !me.guest ? `<button class="pchip gift ${di.claimed ? 'done' : 'ready'}" data-act="daily" aria-label="${di.claimed ? `Daily present opened, ${di.streak}-day streak` : 'Open your daily present'}"><span class="gi">${giftSVG(GIFTS7[di.idx].gold)}</span>${di.claimed ? `🔥 ${di.streak}` : 'Present!'}</button>` : '';
   return `<div class="cal"><h1 class="title">Bauble Burst</h1>
     <div class="play-chips"><span class="pchip" title="Stars">${IC.star}${starsOf(S)}<small>/75</small></span><span class="pchip coin" title="Jingle Coins">${IC.coin}${fmt(S.coins)}</span>${gift}</div>
-    <div class="doors">${doors}</div>${play}</div>`;
+    <div class="doors">${doors}</div>${play}<div class="inst-slot">${instCard()}</div></div>`;
 }
 // Me: who you are, your numbers, sound, the leaderboard for this browser, and the grown-up buttons
 function meHTML() {
@@ -1549,8 +1606,9 @@ function meHTML() {
       <div class="bar"><i style="width:${(rk.pct * 100).toFixed(1)}%"></i></div><small class="xp-t">${rk.next ? `${fmt(S.xp)} XP · ${fmt(rk.next)} to next rank` : `${fmt(S.xp)} XP · top rank!`}</small></div>
       ${me.guest ? '' : `<button class="iconbtn ed" data-act="editp" aria-label="Change name or icon" title="Change name or icon">✎</button>`}</div>
     <div class="me-stats"><span>${IC.star}<b>${starsOf(S)}</b><small>stars</small></span><span>${IC.coin}<b>${fmt(S.coins)}</b><small>coins</small></span><span><em>🔥</em><b>${di.streak}</b><small>day streak</small></span><span><em>🎄</em><b>${have}</b><small>ornaments</small></span></div>
-    <div class="me-sec"><div class="me-tg">${toggleBtn('sfx')}${toggleBtn('mus')}</div></div>
+    <div class="me-sec"><div class="me-tg">${toggleBtn('sfx')}${toggleBtn('mus')}${fullBtn('tgl')}</div></div>
     ${lb.length ? `<div class="me-sec"><h3>${lb.length > 1 ? '🏆 Leaderboard on this browser' : 'Players'}</h3><div class="plist">${rows}</div></div>` : ''}
+    <div class="inst-me">${instBtn()}</div>
     <button class="btn switchp" data-act="players"><span aria-hidden="true">⇆</span>Switch player</button>
     <button class="linkbtn danger" data-act="reset">Start over: reset my progress</button></div>`;
 }
@@ -2005,7 +2063,7 @@ function flyTo(el) {
 const newTips = () => (S.st[G.n] ? [] : TIPS[G.n] || []);
 function briefHTML(kind) {
   if (kind === 'missions') return `<h3>Missions</h3><div class="b-ms">${missionsHTML()}</div><div class="b-hint">Each one you finish earns a star bauble, saved between doors · tap to close</div>`;
-  if (kind === 'keys') return `<h3>Controls</h3><div class="b-keys"><kbd>Mouse</kbd><span>Aim, then click to shoot</span><kbd>Touch</kbd><span>Drag to aim, release to shoot</span><kbd>S</kbd><span>Swap (or tap the launcher)</span><kbd>← →</kbd><span>Aim · <kbd>Space</kbd> shoots</span><kbd>R</kbd><span>Arm your helper (${esc(HP().name)})</span><kbd>T</kbd><span>Arm a star bauble</span><kbd>Esc</kbd><span>Pause</span></div><div class="b-hint">Tap to close</div>`;
+  if (kind === 'keys') return `<h3>Controls</h3><div class="b-keys"><kbd>Mouse</kbd><span>Aim, then click to shoot</span><kbd>Touch</kbd><span>Drag to aim, release to shoot</span><kbd>S</kbd><span>Swap (or tap the launcher)</span><kbd>← →</kbd><span>Aim · <kbd>Space</kbd> shoots</span><kbd>R</kbd><span>Arm your helper (${esc(HP().name)})</span><kbd>T</kbd><span>Arm a star bauble</span><kbd>Esc</kbd><span>Pause</span>${canFull ? "<kbd>F</kbd><span>Full screen</span>" : ""}</div><div class="b-hint">Tap to close</div>`;
   const tips = newTips().map(t => `<li>${esc(t)}</li>`).join('');
   return `${chips()}<div class="b-goal"><span class="b-ic">${goalIcon(G.L.g)}</span><div><b>${esc(goalLong())}</b><span><em>${G.L.shots}</em> baubles${S.best[G.n] ? ` · best ${fmt(S.best[G.n])}` : ''}</span></div></div>
     ${tips ? `<ul class="b-tips">${tips}</ul>` : ''}`;
@@ -2128,6 +2186,9 @@ function act(a, n, el) {
     case 'bomb': arm('bomb'); break;
     case 'star': arm('star'); break;
     case 'sfx': S.sfx = !S.sfx; A.setSfx(S.sfx); persist(); paintToggle(el, 'sfx'); break;
+    case 'install': install(); break;
+    case 'noinstall': appSave({ no: (appS.no || 0) + 1, at: Date.now() }); refreshInst(); break;
+    case 'full': goFull(); break;
     case 'players': showPlayers(); break;
     case 'pick': usePlayer(el.dataset.id); break;
     case 'guest': usePlayer('guest'); break;
@@ -2231,6 +2292,7 @@ addEventListener('keydown', e => {
   A.init();
   const k2 = e.key.toLowerCase();
   if (e.target && e.target.id === 'pname') { if (k2 === 'enter') { e.preventDefault(); act('savep'); } return; }
+  if (k2 === 'f' && !e.repeat && !e.ctrlKey && !e.metaKey) { goFull(); return; }
   if (ov.classList.contains('show')) { if (k2 === 'escape') { const x = ov.querySelector('.hub-x'); if (x) x.click(); else if (G.inLevel) resume(); } return; }
   if (bcard.classList.contains('show')) return;
   hideBrief();

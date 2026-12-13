@@ -238,7 +238,7 @@ body:not(.wide) .hud{display:flex;align-items:center;gap:10px;width:100%;height:
 .big-score{font-size:40px;font-weight:700;color:var(--accent2);font-variant-numeric:tabular-nums}
 .best{font-size:14px;color:var(--muted);margin-bottom:16px}
 .menu-list{display:grid;gap:10px;margin-top:14px}
-.toggles{display:flex;gap:10px;justify-content:center;margin-top:12px}
+.toggles{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:12px}
 .toggles .btn{min-height:44px;padding:8px 16px;font-size:15px}
 .toggles .btn.off{opacity:.55}
 .sheet .missions-box{margin-top:16px;text-align:left;padding:14px;border-radius:16px;background:rgba(0,0,0,.25)}
@@ -643,6 +643,25 @@ body:not(.wide) .hud{display:flex;align-items:center;gap:10px;width:100%;height:
 .pchip.gift.ready{background:linear-gradient(180deg,#e8395c,#a3122f);box-shadow:0 0 0 2px #ffd166,0 0 18px rgba(255,90,120,.5)}
 .pchip.gift.ready .gi{animation:giftWiggle 2.4s ease-in-out infinite}
 .pchip.gift:hover{transform:translateY(-2px)}
+/* the install card: one slim line under Play */
+.inst-slot:empty,.inst-me:empty{display:none}
+.inst{display:flex;align-items:center;gap:12px;width:min(420px,100%);margin:16px auto 0;padding:9px 8px 9px 10px;border-radius:18px;background:rgba(8,14,38,.78);box-shadow:inset 0 0 0 1.5px rgba(255,209,102,.4);text-align:left;animation:popin .5s cubic-bezier(.2,1.3,.4,1)}
+.inst img{width:46px;height:46px;flex:none;border-radius:11px}
+.inst span{flex:1;min-width:0}
+.inst b{display:block;font-size:16px;line-height:1.2}
+.inst small{display:block;margin-top:2px;color:var(--muted);font-size:13px;line-height:1.25}
+.inst .btn{flex:none;min-height:44px;padding:8px 16px;font-size:16px;border-color:#ffd166;color:#ffe08a}
+.inst-x{flex:none;width:36px;height:44px;margin-left:-8px;border:0;background:none;color:var(--muted);font:inherit;font-size:15px;cursor:pointer}
+.inst-x:hover{color:#fff}
+.inst.done{box-shadow:inset 0 0 0 1.5px rgba(125,255,154,.5)}
+.p-play .cal:has(.inst){width:min(780px,100%,max(290px,(100svh - 390px) * 1.08))}
+.ios-ic{display:block;width:76px;height:76px;margin:0 auto 12px;border-radius:18px}
+.ios ol{list-style:none;margin:0 0 20px;padding:0;display:grid;gap:10px;text-align:left}
+.ios li{display:flex;align-items:center;gap:14px;padding:11px 14px;border-radius:16px;background:rgba(255,255,255,.07)}
+.ios .n{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.12);color:#ffe08a;font-weight:700;font-size:20px}
+.ios .n svg{width:25px;height:25px}.ios .n img{width:40px;height:40px;border-radius:10px}
+.ios li b{display:block;font-size:17px;line-height:1.2}
+.ios li small{display:block;margin-top:2px;color:var(--muted);font-size:14px;line-height:1.3}
 /* Me */
 .me-pane{max-width:460px;text-align:left}
 .me-card{position:relative;display:flex;align-items:center;gap:16px}
@@ -658,6 +677,8 @@ body:not(.wide) .hud{display:flex;align-items:center;gap:10px;width:100%;height:
 .me-sec{margin-top:16px}
 .me-sec h3{margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 .me-tg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.me-tg .fs{grid-column:1/-1}
+.inst-me .btn svg{color:#ffd34d}
 .me-tg .tgl{height:46px;font-size:15px}.me-tg .tgl span{display:inline}.me-tg .tgl.off::after{left:14px}
 .me-pane .plist{margin:0;max-height:none}
 .me-pane .prow{cursor:default}.me-pane .prow:hover{transform:none;border-color:transparent;box-shadow:none}
@@ -714,6 +735,7 @@ body:not(.wide) .hud{display:flex;align-items:center;gap:10px;width:100%;height:
   .tb-ind{top:10px;left:8px;right:8px;width:auto;bottom:auto;height:calc((100% - 32px) / 4);transform:translateY(calc(var(--i) * (100% + 4px)))}
   .hub-pane{flex:0 1 860px;max-height:100%;padding:6px 6px 10px}
   .p-play .cal{width:min(760px,100%,max(320px,(100svh - 300px) * 1.08))}
+  .p-play .cal:has(.inst){width:min(760px,100%,max(320px,(100svh - 384px) * 1.08))}
   .p-play .title{font-size:clamp(48px,7vh,72px)}
   /* the Workshop opens out on big screens: helpers two by two, each style row on one line */
   .p-shop{justify-content:flex-start}
