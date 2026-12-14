@@ -1844,12 +1844,12 @@ function showHub(tab, opt = {}) {
     const nav = hub.querySelector('.tabbar'); nav.style.setProperty('--i', tabI(hubTab)); nav.classList.remove('none');
     nav.querySelectorAll('.tb').forEach(b => { const on = b.dataset.id === hubTab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); b.querySelector('.tb-ic').innerHTML = tabIcon(b.dataset.id) + tabBadge(b.dataset.id); });
     const old = hub.querySelector('.hub-pane'), keep = prev === hubTab ? old.scrollTop : 0;
-    old.outerHTML = pane; hub.querySelector('.hub-pane').scrollTop = keep;
+    old.outerHTML = pane; hub.querySelector('.hub-pane').scrollTop = keep; dzKeep = opt.top ? 0 : keep;
     const x = hub.querySelector('.hub-x'); if (x) x.remove(); if (close) hub.insertAdjacentHTML('beforeend', close);
-  } else showOv(`<div class="hub">${pane}${tabbarHTML()}${close}</div>`, true);
+  } else { showOv(`<div class="hub">${pane}${tabbarHTML()}${close}</div>`, true); dzKeep = 0; }
   if (prev !== hubTab && !opt.quiet) { const b = ov.querySelector('.tb.on .tb-ic'); if (b) restart(b, 'pop'); }
   if (hubTab === 'tree') bindTree(opt);
-  fitPane(); czRestore(prev !== hubTab || opt.fresh); requestAnimationFrame(moreAll);
+  fitPane(); dzSetup(); czRestore(prev !== hubTab || opt.fresh); requestAnimationFrame(moreAll);
   const cv = ov.querySelector('.ws-cv'); if (cv) shopPreview(cv, cv.dataset.trail, cv.dataset.skin);
   // today's present offers itself once a day, on the Play tab (never mid-game); its chip stays as the way back
   if (hubTab === 'play' && !G.inLevel && dailyAvail() && S.daily.shown !== dayKey()) {
@@ -2254,7 +2254,7 @@ function treeHTML(opt = {}) {
   const nw = newParts();
   return `<div class="sheet mytree ${decorOn ? 'decorating cz' : ''}">${head}
     ${decorOn ? '' : `<p class="sub">${`<b>${have}</b> of 25 ornaments${gold ? ` · <b class="gld">${gold} golden</b>` : ''}${nk ? ` · <b>${nk}</b> keepsake${nk > 1 ? 's' : ''}` : ''}${ng ? ` · <b>${ng}</b> from friends` : ''}`}</p>`}
-    ${decorOn ? '<div class="cz-stage tree">' : ''}<div class="tree-box ${treeFull() ? 'full' : ''}" id="treeBox">${treeSVG()}${items.join('')}</div>${decorOn ? '</div>' : ''}
+    ${decorOn ? '<div class="cz-stage tree">' : ''}<div class="tree-box ${treeFull() ? 'full' : ''}" id="treeBox">${treeSVG()}${items.join('')}</div>${decorOn ? '</div><div class="dz-gap"></div>' : ''}
     ${decorOn ? decorTray() : `<p class="orn-cap" aria-live="polite">${cap}</p>
     ${un.length ? `<div class="orn-box" id="ornBox"><div class="ob-h"><b>To hang</b><span class="ob-n">${un.length}</span><button class="linkbtn" data-act="autohang">Hang them for me</button></div><div class="tray">${tray}</div></div>` : ''}
     ${thanks ? `<div class="row thanks"><button class="btn primary" data-act="door" data-n="${nextDoor()}">${IC.play}Play door ${nextDoor()}</button><button class="btn" data-act="maker" data-to="${esc(thanks.f)}">${thanks.f ? 'Send one back' : 'Make one to send'}</button></div>`
@@ -2292,7 +2292,7 @@ function decorMode(on) {
   if (hubTab !== 'tree' || !ov.querySelector('.hub')) showHub('tree', { quiet: 1 });
   decorOn = on; decorPrev = {}; decorFocus = ''; treeSel = 0;
   if (on) A.whoosh(); else A.swap();
-  showHub('tree', { quiet: 1 });
+  showHub('tree', { quiet: 1, top: 1 });
 }
 function decorPick(id) {
   const d = DECOR[id]; decorFocus = id;
@@ -3124,6 +3124,22 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { const k2 = e.key.toLowerCase(); if (k2 === 'arrowleft' || k2 === 'a') keys.l = 0; if (k2 === 'arrowright' || k2 === 'd') keys.r = 0; });
 addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(() => { layout(); fitPane(); }, 120); });
 // on a phone, a tab never scrolls: the big picture on it (your tree, the calendar) shrinks to leave room for the rest
+// on a phone, Decorate opens with the tree big (over half the screen). Scrolling down shrinks it until every
+// control fits on screen, just as before; scrolling back up grows it again. The tree and title are held in place
+// (moved down by exactly what's scrolled) while the space they give up goes to the gap beneath, so nothing jumps
+let dzKeep = 0;
+function dzSetup() {
+  const p = ov.querySelector('.hub-pane'), sh = p && p.querySelector('.sheet.decorating'); if (!sh) return;
+  const keep = sh.classList.contains('dz') ? p.scrollTop : dzKeep;
+  sh.classList.remove('dz'); p.onscroll = null; for (const v of ['--h0', '--big', '--E', '--s']) sh.style.removeProperty(v);
+  if (innerWidth >= 980) return;
+  const st = sh.querySelector('.cz-stage'), small = st.offsetHeight, h0 = sh.offsetHeight;
+  const big = Math.max(small, Math.round(innerHeight * .56)), E = Math.round(big - small); if (E < 30) return;
+  sh.style.setProperty('--h0', h0 + 'px'); sh.style.setProperty('--big', big + 'px'); sh.style.setProperty('--E', E + 'px'); sh.classList.add('dz');
+  const upd = () => sh.style.setProperty('--s', Math.min(E, Math.max(0, p.scrollTop)) + 'px');
+  p.scrollTop = Math.min(keep, E); upd(); p.onscroll = upd;
+}
+addEventListener('resize', () => { if (ov.querySelector('.sheet.dz')) dzSetup(); });
 function fitPane() {
   const p = ov.querySelector('.hub-pane'); if (!p) return;
   const el = p.querySelector('.tree-box, .p-play .doors'); if (!el) return;

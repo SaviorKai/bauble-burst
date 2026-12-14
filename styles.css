@@ -1404,3 +1404,9 @@ body:not(.wide) #board{margin-block:auto}
 .cz-stage.tree .tree-bg{overflow:visible}
 .cz-t.dec.zoom .cz-a>svg{width:100%;height:100%;border-radius:10px}
 .cz-t.dec.lights .tl{animation:twinkle 2.2s ease-in-out infinite}.cz-t.dec.lights .chase .tl{animation:chase 1.2s linear infinite}
+/* Decorate on a phone: a big tree that shrinks as you scroll down to the controls (see dzSetup) */
+.dz-gap{flex:none;height:0}
+.hub-pane>.sheet.cz.dz{flex:none;height:calc(var(--h0) + var(--E))}
+.sheet.dz>.tree-head,.sheet.dz>.cz-stage{position:relative;z-index:2;transform:translateY(var(--s,0px))}
+.sheet.dz>.cz-stage{flex:none;height:calc(var(--big) - var(--s,0px))}
+.sheet.dz>.dz-gap{height:var(--s,0px)}
