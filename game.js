@@ -2234,11 +2234,11 @@ function treeHTML(opt = {}) {
   const tray = un.map(id => `<button class="torn ${ornCls(id)} ${(seen[id] || 0) < lvOf(id) ? 'new' : ''}" data-n="${id}" aria-label="${esc(ornName(id))}. Drag it onto the tree, or tap it and then tap the tree">${ornArt(id)}</button>`).join('');
   const cap = thanks ? `<b>${esc(thanks.f ? thanks.f + '’s bauble' : 'Your bauble')}</b> is on your tree!` : have || S.keeps.length || S.gifts.length ? '' : 'Clear a door to earn your first ornament';
   const nk = S.keeps.length, ng = S.gifts.length;
-  const head = `<div class="tree-head"><h2>${decorOn ? 'Decorate' : 'My Tree'}</h2>${decorOn ? '' : `<button class="iconbtn snap-b" data-act="snap" aria-label="Share a picture of your tree" title="Share a picture of your tree">${IC.share}</button>`}</div>`;
+  const head = `<div class="tree-head"><h2>${decorOn ? 'Decorate' : 'My Tree'}</h2>${decorOn ? `<span class="wallet" id="wallet" aria-label="${S.coins} Jingle Coins">${IC.coin}<b>${fmt(S.coins)}</b></span>` : `<button class="iconbtn snap-b" data-act="snap" aria-label="Share a picture of your tree" title="Share a picture of your tree">${IC.share}</button>`}</div>`;
   const nw = newParts();
   return `<div class="sheet mytree ${decorOn ? 'decorating cz' : ''}">${head}
     ${decorOn ? '' : `<p class="sub">${`<b>${have}</b> of 25 ornaments${gold ? ` · <b class="gld">${gold} golden</b>` : ''}${nk ? ` · <b>${nk}</b> keepsake${nk > 1 ? 's' : ''}` : ''}${ng ? ` · <b>${ng}</b> from friends` : ''}`}</p>`}
-    ${decorOn ? '<div class="cz-stage tree">' : ''}<div class="tree-box" id="treeBox">${treeSVG()}${items.join('')}</div>${decorOn ? '</div>' : ''}
+    ${decorOn ? '<div class="cz-stage tree">' : ''}<div class="tree-box ${treeFull() ? 'full' : ''}" id="treeBox">${treeSVG()}${items.join('')}</div>${decorOn ? '</div>' : ''}
     ${decorOn ? decorTray() : `<p class="orn-cap" aria-live="polite">${cap}</p>
     ${un.length ? `<div class="orn-box" id="ornBox"><div class="ob-h"><b>To hang</b><span class="ob-n">${un.length}</span><button class="linkbtn" data-act="autohang">Hang them for me</button></div><div class="tray">${tray}</div></div>` : ''}
     ${thanks ? `<div class="row thanks"><button class="btn primary" data-act="door" data-n="${nextDoor()}">${IC.play}Play door ${nextDoor()}</button><button class="btn" data-act="maker" data-to="${esc(thanks.f)}">${thanks.f ? 'Send one back' : 'Make one to send'}</button></div>`
@@ -2336,11 +2336,30 @@ function autoHang() {
   }
   persist(); A.bell(); showHub('tree', { hung: un, quiet: 1 });
   un.forEach((n, i) => setTimeout(() => A.tink(ornTone(n)), 120 + i * 90));
+  if (treeFull() && !S.treeDone) celebrateTree(300 + un.length * 90);
+}
+// every one of the 25 is on the tree, star on top: the moment the whole game builds to
+const treeFull = () => { for (let n = 1; n <= 25; n++) if (!S.deco[n]) return false; return true; };
+function celebrateTree(wait = 900) {
+  S.treeDone = Date.now(); persist();
+  setTimeout(() => {
+    const box = $('#treeBox'); if (!box) return;
+    box.classList.add('full'); restart(box, 'cheer'); A.win(); buzz([20, 60, 20, 60, 40]);
+    if (!reduce) {
+      const conf = document.createElement('div'); conf.className = 'conf'; conf.style.top = '3%';
+      conf.innerHTML = Array.from({ length: 36 }, (_, i) => `<i style="--x:${rnd(-170, 170).toFixed(0)}px;--y:${rnd(-120, 10).toFixed(0)}px;--r:${rnd(-540, 540).toFixed(0)}deg;--c:${['#ffd166', '#fff', '#ff4464', '#3ddc84', '#4fa0ff', '#ffe9a8'][i % 6]};animation-delay:${(Math.random() * .2).toFixed(2)}s"></i>`).join('');
+      box.appendChild(conf); setTimeout(() => conf.remove(), 2000);
+    }
+    // said on the tree itself (a toast would sit under the menu)
+    box.insertAdjacentHTML('beforeend', '<div class="tree-cheer" role="status"><b>Your tree is complete!</b><span>Merry Christmas!</span></div>');
+    setTimeout(() => { box.classList.remove('cheer'); const m = box.querySelector('.tree-cheer'); if (m) { m.classList.add('out'); setTimeout(() => m.remove(), 500); } }, 3800);
+  }, wait);
 }
 function hangOrn(n, x, y) {
   [x, y] = n === 25 ? [150, 6] : fitHook(x, y);
   S.deco[n] = [Math.round(x), Math.round(y)]; persist(); A.tink(ornTone(n));
   showHub('tree', { hung: n, quiet: 1 });
+  if (treeFull() && !S.treeDone) celebrateTree();
   const cap = ov.querySelector('.orn-cap'); if (cap) cap.innerHTML = `<b>${esc(ornName(n))}</b> is on your tree!`;
 }
 function unhangOrn(n) {
@@ -2462,9 +2481,10 @@ function skinURL(id) {
   return (_spu[key] = c.toDataURL());
 }
 function trailURL(id) {
-  const key = 'trail:' + id + BB.spr.b[0].width; if (_spu[key]) return _spu[key];
-  const c = document.createElement('canvas'); c.width = 220; c.height = 120; const x = c.getContext('2d');
-  const pt = q => [24 + q * 160, 100 - Math.sin(q * Math.PI * .8) * 74], hex = BB.COLORS[3].hex;
+  const key = 'trail3:' + id + BB.spr.b[0].width; if (_spu[key]) return _spu[key];
+  // square, so the tile shows it big: a shot sweeping up from the corner, filling the whole tile
+  const c = document.createElement('canvas'); c.width = 150; c.height = 150; const x = c.getContext('2d'); x.scale(1.6, 1.6); // drawn big, so a tile shows it clearly
+  const pt = q => [6 + q * 78, 88 - (1 - (1 - q) * (1 - q)) * 74], hex = BB.COLORS[3].hex;
   // the whole look in one still: what the shot sheds, then the aim dots it dresses
   const tr = [], ps = [], emit = p => ps.push(p);
   for (let i = 0; i <= 30; i++) { const [px, py] = pt(.45 + i / 30 * .45); trailFx({ x: px, y: py }, id, emit, tr); for (const p of ps) if (!p.done) { const dt = rnd(.05, .4); p.t = dt; if (p.g) p.vy += p.g * dt; p.x += (p.vx || 0) * dt; p.y += (p.vy || 0) * dt; p.done = 1; } }
@@ -2473,7 +2493,7 @@ function trailURL(id) {
   drawParts(x, ps.filter((p, i) => i % 2 === 0));
   const pts = [], cum = [0]; for (let i = 0; i <= 20; i++) { pts.push(pt(i / 20 * .5)); if (i) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); }
   aimDots(x, pts, cum, cum[20], cum[20], hex, id, .3);
-  const [bx, by] = pt(.9); x.drawImage(BB.glow(hex), bx - 30, by - 30, 60, 60); x.drawImage(BB.spr.b[3], bx - 22, by - 22, 44, 44);
+  const [bx, by] = pt(.9); x.drawImage(BB.glow(hex), bx - 22, by - 22, 44, 44); x.drawImage(BB.spr.b[3], bx - 14, by - 14, 28, 28);
   return (_spu[key] = c.toDataURL());
 }
 // draws a list of particles onto any canvas (the Workshop preview and tile pictures use it)
@@ -2570,7 +2590,14 @@ function czRestore(fresh) {
     const fade = () => { s.classList.toggle('more-r', s.scrollLeft + s.clientWidth < s.scrollWidth - 4); s.classList.toggle('more-l', s.scrollLeft > 4); };
     fade(); s.addEventListener('scroll', fade, { passive: true });
   });
+  // the tile you just tapped springs, and the preview answers it
+  if (czTap) {
+    const [k, id] = czTap.split('|'); czTap = null;
+    restart([...ov.querySelectorAll('.cz-t')].find(t => t.dataset.kind === k && t.dataset.id === id), 'tap');
+    const st = ov.querySelector('.cz-stage'); if (st && !st.classList.contains('mk')) restart(st, 'nudge');
+  }
 }
+let czTap = null;
 // ---- the Workshop: everything for your launcher on one screen. Your helper, your trail and your launcher
 const shopTry = {}; let shopFocusK = 'trail';
 const SHOPROWS = [['helper', 'Helper'], ['trail', 'Trail'], ['skin', 'Launcher']];
@@ -2888,6 +2915,7 @@ function begin() {
 }
 function act(a, n, el) {
   A.init(); A.click();
+  if (el && el.classList && el.classList.contains('cz-t')) czTap = el.dataset.kind + '|' + el.dataset.id; // it pops once the screen redraws
   switch (a) {
     case 'menu': showPause(); break;
     case 'cal': showCalendar(); break;
