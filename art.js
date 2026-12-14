@@ -358,15 +358,19 @@ BB.SKINS = {
   classic: { drum: ['#5d0a1c', '#c8203f', '#e8395c', '#4a0614'], top: ['#ff5b78', '#a3122f'], hole: '#3a0410', trim: '#f3c65a', stud: '#ffd34d', stripe: '#e0203f', snow: '#f4f8ff', holly: 1 },
   frost: { drum: ['#0c2a5a', '#2a6fd0', '#5aa8f5', '#08204a'], top: ['#8fd0ff', '#1f5fb8'], hole: '#06183a', trim: '#e8f4ff', stud: '#ffffff', stripe: '#3a8ff0', snow: '#ffffff', flakes: 1 },
   pine: { drum: ['#06341a', '#13844a', '#2bb36a', '#042a14'], top: ['#4fd88a', '#0e6a38'], hole: '#03200f', trim: '#f3c65a', stud: '#ff4464', stripe: '#17ad5c', snow: '#f4f8ff', holly: 1 },
+  mint: { drum: ['#b9bfcc', '#ffffff', '#ffffff', '#a9b0c0'], top: ['#ffffff', '#ffd6de'], hole: '#7a0a1e', trim: '#e8203f', stud: '#e8203f', stripe: '#e8203f', snow: '#ffffff', swirl: 1 },
+  night: { drum: ['#050820', '#16266a', '#2a3f98', '#040618'], top: ['#5a70d8', '#121c58'], hole: '#02041a', trim: '#ffd34d', stud: '#ffd34d', stripe: '#2c46b8', snow: '#dfe6ff', sky: 1 },
+  rainbow: { drum: ['#ff4d6d', '#ffd34d', '#3ab0ff', '#a66bff'], top: ['#ffffff', '#ffe0f0'], hole: '#2a0a3a', trim: '#ffffff', stud: '#ffffff', stripe: '#ff4d6d', snow: '#ffffff', rb: 1 },
   plum: { drum: ['#2a0a4a', '#7a32c8', '#a45cf0', '#1e0638'], top: ['#c99aff', '#5a1fa0'], hole: '#170430', trim: '#ffd6f4', stud: '#ffe08a', stripe: '#9a45f0', snow: '#f8ecff' },
   gold: { drum: ['#6a3c00', '#d49a1a', '#ffd34d', '#5a3000'], top: ['#fff1a8', '#c98a12'], hole: '#4a2a00', trim: '#fff6d0', stud: '#ff4464', stripe: '#e0a800', snow: '#fffbe8', shine: 1 },
 };
+const RB = ['#ff4d6d', '#ff9f43', '#ffd34d', '#4cd964', '#3ab0ff', '#a66bff'];
 function barrelSkin(x, S) { // origin at pivot, pointing +x
   x.save(); rrect(x, 0, -9, 64, 18, 8); x.clip();
   let g = x.createLinearGradient(0, -9, 0, 9); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#b8c2d2');
   x.fillStyle = g; x.fillRect(0, -9, 64, 18);
   x.fillStyle = S.stripe;
-  for (let i = -2; i < 10; i++) { x.beginPath(); x.moveTo(i * 10, -9); x.lineTo(i * 10 + 5, -9); x.lineTo(i * 10 + 11, 9); x.lineTo(i * 10 + 6, 9); x.closePath(); x.fill(); }
+  for (let i = -2; i < 10; i++) { if (S.rb) x.fillStyle = RB[(i + 2) % 6]; x.beginPath(); x.moveTo(i * 10, -9); x.lineTo(i * 10 + 5, -9); x.lineTo(i * 10 + 11, 9); x.lineTo(i * 10 + 6, 9); x.closePath(); x.fill(); }
   g = x.createLinearGradient(0, -9, 0, 9); g.addColorStop(0, 'rgba(255,255,255,.45)'); g.addColorStop(.4, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,0,0,.35)');
   x.fillStyle = g; x.fillRect(0, -9, 64, 18); x.restore();
   g = x.createLinearGradient(0, -11, 0, 11); g.addColorStop(0, '#fff1a8'); g.addColorStop(1, '#a8761c');
@@ -375,9 +379,17 @@ function barrelSkin(x, S) { // origin at pivot, pointing +x
 function pedestalSkin(x, S) { // origin at launcher pivot
   x.fillStyle = 'rgba(0,0,0,.38)'; ell(x, 0, 84, 98, 15); x.fill();
   const sg = x.createLinearGradient(-74, 0, 74, 0);
-  sg.addColorStop(0, S.drum[0]); sg.addColorStop(.3, S.drum[1]); sg.addColorStop(.55, S.drum[2]); sg.addColorStop(1, S.drum[3]);
+  if (S.rb) RB.forEach((c, i) => sg.addColorStop(i / 5, c));
+  else { sg.addColorStop(0, S.drum[0]); sg.addColorStop(.3, S.drum[1]); sg.addColorStop(.55, S.drum[2]); sg.addColorStop(1, S.drum[3]); }
   x.fillStyle = sg; x.beginPath(); x.moveTo(-74, 28); x.lineTo(-74, 70); x.ellipse(0, 70, 74, 16, 0, Math.PI, 0, true); x.lineTo(74, 28); x.ellipse(0, 28, 74, 16, 0, 0, Math.PI, false); x.closePath(); x.fill();
   if (S.shine) { const sh = x.createLinearGradient(-74, 0, 74, 0); sh.addColorStop(.35, 'rgba(255,255,255,0)'); sh.addColorStop(.48, 'rgba(255,255,255,.45)'); sh.addColorStop(.6, 'rgba(255,255,255,0)'); x.fillStyle = sh; x.fill(); }
+  if (S.rb || S.sky || S.swirl) { // a soft shade so the drum still looks round
+    const sh = x.createLinearGradient(-74, 0, 74, 0); sh.addColorStop(0, 'rgba(0,0,0,.35)'); sh.addColorStop(.35, 'rgba(255,255,255,.12)'); sh.addColorStop(1, 'rgba(0,0,0,.4)');
+    x.save(); x.clip(); x.fillStyle = sh; x.fillRect(-80, 10, 160, 80);
+    if (S.swirl) { x.fillStyle = S.stripe; for (let i = -4; i < 6; i++) { x.beginPath(); x.moveTo(i * 22, 20); x.lineTo(i * 22 + 10, 20); x.lineTo(i * 22 + 34, 90); x.lineTo(i * 22 + 24, 90); x.closePath(); x.fill(); } }
+    if (S.sky) { x.fillStyle = '#fff6c8'; for (const [a, b, r] of [[-58, 44, 1.6], [-30, 60, 1.2], [-8, 40, 1.4], [30, 58, 1.1], [52, 46, 1.5], [12, 70, 1], [-46, 70, 1]]) { circ(x, a, b, r); x.fill(); } }
+    x.restore();
+  }
   x.strokeStyle = S.trim; x.lineWidth = 3;
   x.beginPath(); x.ellipse(0, 36, 74, 16, 0, 0, Math.PI); x.stroke();
   x.beginPath(); x.ellipse(0, 64, 74, 16, 0, 0, Math.PI); x.stroke();
@@ -673,6 +685,9 @@ BB.glow = col => glowCache[col] || (glowCache[col] = (() => {
   g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.2, rgba(col, .9)); g.addColorStop(.5, rgba(col, .25)); g.addColorStop(1, rgba(col, 0));
   x.fillStyle = g; x.fillRect(0, 0, 64, 64); return c;
 })());
+// one helper picture drawn big and sharp (for the Workshop's preview)
+const BIG = { deer, bomb, sleighB, goblin, gob: gobCell, elf, star: rainbow, coal, bell, ice: iceCoat };
+BB.bigSprite = (k, px) => { const fn = BIG[k]; if (!fn) return null; const c = cv(60 * px, 60 * px), x = c.getContext('2d'); x.scale(px, px); x.translate(30, 30); fn(x); return c; };
 BB.makeSprites = px => {
   const box = (w, h, ox, oy, fn) => { const c = cv(w * px, h * px), x = c.getContext('2d'); x.scale(px, px); x.translate(ox, oy); fn(x); return c; };
   const mk = fn => box(60, 60, 30, 30, fn);

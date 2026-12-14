@@ -41,6 +41,7 @@ const IC = {
   link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3A4.5 4.5 0 0 0 13 4.6l-1.2 1.2M14 10a4.5 4.5 0 0 0-6.4 0l-3 3A4.5 4.5 0 0 0 11 19.4l1.2-1.2"/></svg>',
   share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3.5M8.2 7 12 3.2 15.8 7M8 10.5H6v10h12v-10h-2"/></svg>',
   addsq: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
   redo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v5h5"/></svg>',
 };
 IC.bolt = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.6 2.5 5.2 13.4h5.6l-1.4 8.1 8.4-10.9h-5.6z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>';
@@ -73,19 +74,29 @@ function flyShots(n, x, y, delay = 0) {
 }
 const HP = () => HELPERS[G.hp] || HELPERS.blitzy;
 // ---------- style: shot trails and launcher finishes. Looks only: they never hide your bauble's colour ----------
+// every trail also dresses your aim, always fainter than the shot itself (the aim dot stays your bauble's colour)
 const TRAILS = {
   glow: { name: 'Classic Glow', price: 0, blurb: 'A soft glow in your bauble’s colour.' },
-  stars: { name: 'Starlight', price: 200, blurb: 'Your aim is dotted with stars, and shots shed twinkling gold.' },
-  snow: { name: 'Snowfall', price: 250, blurb: 'Snowflake aim dots, and shots leave a flurry behind them.' },
-  aurora: { name: 'Aurora', price: 450, blurb: 'Shots trail a shimmering ribbon of northern lights.' },
+  candy: { name: 'Candy Cane', price: 150, blurb: 'Shots twirl a red and white ribbon. Your aim gets candy stripes.' },
+  stars: { name: 'Starlight', price: 200, blurb: 'Shots shed twinkling gold stars. Your aim is dotted with stars.' },
+  snow: { name: 'Snowfall', price: 250, blurb: 'Shots leave a flurry of snowflakes. Your aim gets snowflakes too.' },
+  hearts: { name: 'Love Hearts', price: 300, blurb: 'Shots float a stream of little hearts, and hearts line your aim.' },
+  confetti: { name: 'Party Confetti', price: 350, blurb: 'Shots fling party confetti everywhere. Your aim sparkles with flecks.' },
+  aurora: { name: 'Aurora', price: 450, blurb: 'Shots trail a shimmering ribbon of northern lights. Your aim shimmers.' },
+  fireworks: { name: 'Fireworks', price: 600, blurb: 'Shots crackle with sparks and burst where they land. Your aim twinkles.' },
 };
+// launchers: the finish, and the colour of the ring that shows where your shot will land
 const SKINS = {
-  classic: { name: "Santa's Red", price: 0 },
-  frost: { name: 'Frosty Blue', price: 200 },
-  pine: { name: 'Evergreen', price: 200 },
-  plum: { name: 'Sugar Plum', price: 300 },
-  gold: { name: 'Royal Gold', price: 500 },
+  classic: { name: "Santa's Red", price: 0, ring: '#ffffff' },
+  frost: { name: 'Frosty Blue', price: 200, ring: '#bfe6ff' },
+  pine: { name: 'Evergreen', price: 200, ring: '#a6f5c4' },
+  mint: { name: 'Peppermint', price: 250, ring: '#ff8fa3' },
+  plum: { name: 'Sugar Plum', price: 300, ring: '#e7c9ff' },
+  night: { name: 'Midnight Sky', price: 400, ring: '#ffe08a' },
+  gold: { name: 'Royal Gold', price: 500, ring: '#ffe08a' },
+  rainbow: { name: 'Rainbow', price: 800, ring: 'rainbow' },
 };
+const RAINBOW = ['#ff4d6d', '#ff9f43', '#ffd34d', '#4cd964', '#3ab0ff', '#a66bff'];
 const ownsStyle = (kind, id) => (kind === 'trail' ? S.trails : S.skins).includes(id);
 const DOORC = ['#2050b0', '#0e7a68', '#8a2e6e', '#d8437c', '#2a7fc0', '#d8582f'];
 
@@ -432,9 +443,17 @@ function updShot(dt) {
   if (!G.sim) trailFx(s);
 }
 // ---- shot trails (cosmetic) ----
-const AURORA = ['#5fffd0', '#5fd0ff', '#8f8bff', '#ff7ad0', '#7dff8a'];
-function trailFx(s) {
-  const t = S.trail;
+const AURORA = ['#5fffd0', '#5fd0ff', '#8f8bff', '#ff7ad0', '#7dff8a'], CANDY = ['#ff2d4a', '#ffffff'];
+const CONFC = ['#ff4d6d', '#ffd34d', '#4cd964', '#3ab0ff', '#ff8fd8', '#ffffff'], HEARTC = ['#ff5f8f', '#ff8fb8', '#ff3d6e'];
+// little effect sprites, drawn once on first use
+const FXS = {};
+function fxSpr(key, draw) { if (FXS[key]) return FXS[key]; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.translate(32, 32); draw(x, 30); return (FXS[key] = c); }
+function heartPath(x, r) { x.beginPath(); x.moveTo(0, r * .9); x.bezierCurveTo(-r * 1.35, -r * .05, -r * .6, -r * 1.1, 0, -r * .42); x.bezierCurveTo(r * .6, -r * 1.1, r * 1.35, -r * .05, 0, r * .9); x.closePath(); }
+const heartSpr = col => fxSpr('h' + col, (x, r) => { const g = x.createRadialGradient(-r * .3, -r * .35, 1, 0, 0, r); g.addColorStop(0, '#fff0f6'); g.addColorStop(.45, col); g.addColorStop(1, col); x.fillStyle = g; heartPath(x, r * .85); x.fill(); });
+const sparkSpr = () => fxSpr('spark', (x, r) => { const g = x.createRadialGradient(0, 0, 0, 0, 0, r); g.addColorStop(0, '#fffff0'); g.addColorStop(.3, 'rgba(255,214,110,.95)'); g.addColorStop(1, 'rgba(255,120,40,0)'); x.fillStyle = g; x.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, rr = i % 2 ? r * .2 : r; x.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } x.closePath(); x.fill(); });
+// what a flying shot sheds. emit/rib default to the game; the Workshop preview passes its own
+function trailFx(s, t = S.trail, emit = part, rib = G.trail) {
+  const part = emit;
   if (t === 'stars') { // a shower of twinkling gold stars, thick and bright behind the bauble
     for (let i = 0; i < 2; i++) part({ k: 'im', img: BB.spr.fxStar, x: s.x + rnd(-10, 10), y: s.y + rnd(-10, 10), vx: rnd(-50, 50), vy: rnd(-10, 50), g: 140, life: rnd(.6, 1), sz: rnd(11, 20), rot: rnd(0, TAU), vr: rnd(-6, 6) });
     part({ k: 'g', x: s.x, y: s.y, vx: 0, vy: 20, life: .5, sz: rnd(16, 24), img: BB.glow('#ffd166') });
@@ -442,18 +461,33 @@ function trailFx(s) {
     for (let i = 0; i < 2; i++) part({ k: 'im', img: BB.spr.fxFlake, x: s.x + rnd(-12, 12), y: s.y + rnd(-12, 12), vx: rnd(-35, 35), vy: rnd(10, 45), g: 30, dr: 1.2, life: rnd(.8, 1.3), sz: rnd(11, 19), rot: rnd(0, TAU), vr: rnd(-2, 2) });
     part({ k: 'g', x: s.x, y: s.y, vx: 0, vy: 20, life: .5, sz: rnd(14, 22), img: BB.glow('#bfe9ff') });
   }
-  else if (t === 'aurora') { G.trail.push([s.x, s.y]); if (G.trail.length > 26) G.trail.shift(); if (Math.random() < .4) part({ k: 'g', x: s.x + rnd(-10, 10), y: s.y + rnd(-10, 10), vx: rnd(-20, 20), vy: rnd(-20, 20), life: .6, sz: rnd(10, 18), img: BB.glow(AURORA[Math.floor(Math.random() * 5)]) }); }
-}
-function drawRibbon() {
-  const tr = G.trail; if (tr.length < 2) return;
-  if (!G.shot) tr.splice(0, 2); // the ribbon draws itself in after the bauble lands
-  ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
-  for (let i = 1; i < tr.length; i++) {
-    const q = i / tr.length; ctx.globalAlpha = .55 * q;
-    ctx.strokeStyle = AURORA[Math.floor(i / 3 + G.t * 8) % 5]; ctx.lineWidth = 3 + 13 * q;
-    ctx.beginPath(); ctx.moveTo(tr[i - 1][0], tr[i - 1][1] + Math.sin(i * .7 + G.t * 12) * 2); ctx.lineTo(tr[i][0], tr[i][1] + Math.sin((i + 1) * .7 + G.t * 12) * 2); ctx.stroke();
+  else if (t === 'candy') { rib.push([s.x, s.y]); if (rib.length > 22) rib.shift(); if (Math.random() < .3) part({ k: 'g', x: s.x + rnd(-8, 8), y: s.y + rnd(-8, 8), vx: 0, vy: 10, life: .45, sz: rnd(10, 16), img: BB.glow('#ffffff') }); }
+  else if (t === 'hearts') { if (Math.random() < .75) part({ k: 'im', img: heartSpr(HEARTC[Math.floor(Math.random() * 3)]), x: s.x + rnd(-9, 9), y: s.y + rnd(-9, 9), vx: rnd(-40, 40), vy: rnd(-70, -15), dr: 1.4, life: rnd(.7, 1.1), sz: rnd(12, 21), rot: rnd(-.4, .4), vr: rnd(-1.2, 1.2) }); }
+  else if (t === 'confetti') { for (let i = 0; i < 2; i++) part({ k: 'c', x: s.x + rnd(-8, 8), y: s.y + rnd(-8, 8), vx: rnd(-110, 110), vy: rnd(-60, 50), g: 280, dr: .9, life: rnd(.7, 1.1), w: rnd(6, 10), h: rnd(3, 5), rot: Math.random() * TAU, vr: rnd(-9, 9), col: CONFC[Math.floor(Math.random() * CONFC.length)] }); }
+  else if (t === 'fireworks') {
+    for (let i = 0; i < 2; i++) part({ k: 'im', img: sparkSpr(), x: s.x + rnd(-5, 5), y: s.y + rnd(-5, 5), vx: rnd(-130, 130), vy: rnd(-130, 130), g: 220, dr: 2, life: rnd(.3, .55), sz: rnd(9, 17), rot: 0 });
+    part({ k: 'g', x: s.x, y: s.y, vx: 0, vy: 0, life: .35, sz: rnd(16, 24), img: BB.glow('#ffb347') });
   }
-  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  else if (t === 'aurora') { rib.push([s.x, s.y]); if (rib.length > 26) rib.shift(); if (Math.random() < .4) part({ k: 'g', x: s.x + rnd(-10, 10), y: s.y + rnd(-10, 10), vx: rnd(-20, 20), vy: rnd(-20, 20), life: .6, sz: rnd(10, 18), img: BB.glow(AURORA[Math.floor(Math.random() * 5)]) }); }
+}
+// burst where a fireworks shot lands
+function trailLand(x, y, t = S.trail, emit = part) {
+  if (t !== 'fireworks') return;
+  for (let i = 0; i < 16; i++) { const a = i / 16 * TAU + rnd(-.1, .1), v = rnd(150, 260); emit({ k: 'im', img: sparkSpr(), x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 160, dr: 2.2, life: rnd(.45, .75), sz: rnd(10, 16), rot: 0, t: 0 }); }
+  emit({ k: 'r', x, y, r0: 6, r1: 46, w: 4, col: '#ffd34d', life: .4, vx: 0, vy: 0, t: 0 });
+}
+function drawRibbon(c = ctx, tr = G.trail, t = S.trail, flying = !!G.shot, tm = G.t) {
+  if (tr.length < 2) return;
+  if (!flying) tr.splice(0, 2); // the ribbon draws itself in after the bauble lands
+  const candy = t === 'candy';
+  c.globalCompositeOperation = candy ? 'source-over' : 'lighter'; c.lineCap = 'round';
+  for (let i = 1; i < tr.length; i++) {
+    const q = i / tr.length; c.globalAlpha = (candy ? .85 : .55) * q;
+    c.strokeStyle = candy ? CANDY[Math.floor(i / 2 + tm * 10) % 2] : AURORA[Math.floor(i / 3 + tm * 8) % 5]; c.lineWidth = candy ? 3 + 8 * q : 3 + 13 * q;
+    const wob = candy ? 3 : 2;
+    c.beginPath(); c.moveTo(tr[i - 1][0], tr[i - 1][1] + Math.sin(i * .7 + tm * 12) * wob); c.lineTo(tr[i][0], tr[i][1] + Math.sin((i + 1) * .7 + tm * 12) * wob); c.stroke();
+  }
+  c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
 }
 // a little tap you can feel on phones that can do it (Android); off in the Me tab
 const canBuzz = !!navigator.vibrate && matchMedia('(pointer: coarse)').matches;
@@ -463,6 +497,7 @@ function land(s) {
   G.shot = null;
   const cell = snapCell(s.x, s.y);
   if (!cell) { G.state = 'aim'; return; }
+  if (!G.sim) trailLand(s.x, s.y);
   place(cell, s.b, s.x, s.y);
 }
 function place([r, c], b, sx, sy) {
@@ -951,32 +986,52 @@ function drawGuide() {
   const pts = tr.pts, cum = [0];
   for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
   const full = cum[cum.length - 1], lim = G.L.guide, total = Math.min(full - 22, lim);
-  const col = G.cur.sp === 'bomb' ? HP().col : G.cur.sp ? '#ffffff' : BB.COLORS[G.cur.c].hex, gl = BB.glow(col);
-  ctx.globalCompositeOperation = 'lighter';
-  let seg = 1;
-  for (let s = 34 + (G.t * 70) % 18; s < total; s += 18) {
-    while (cum[seg] < s && seg < cum.length - 1) seg++;
-    const a = pts[seg - 1], b = pts[seg], q = (s - cum[seg - 1]) / ((cum[seg] - cum[seg - 1]) || 1);
-    const fade = 1 - s / (Math.min(full, lim) + 80), z = 6 + 6 * fade;
-    const px = a[0] + (b[0] - a[0]) * q, py = a[1] + (b[1] - a[1]) * q;
-    ctx.globalAlpha = .3 + .7 * fade; ctx.drawImage(gl, px - z, py - z, 2 * z, 2 * z);
-    // style trails decorate the dots, but the dot itself always stays your bauble's colour
-    if (S.trail === 'stars' || S.trail === 'snow') { // a faint little star or snowflake in the bauble's colour (the show is the shot)
-      ctx.save(); ctx.translate(px, py); ctx.rotate(G.t * 1.5 + s * .02); ctx.fillStyle = ctx.strokeStyle = col; ctx.globalAlpha *= .4; ctx.scale(.8, .8);
-      if (S.trail === 'stars') { U.star(ctx, 0, 0, 5, z * .95, z * .42); ctx.fill(); }
-      else { ctx.lineWidth = 1.6; ctx.lineCap = 'round'; ctx.beginPath(); for (let k = 0; k < 3; k++) { const an = k * Math.PI / 3, cx2 = Math.cos(an) * z * .9, sy2 = Math.sin(an) * z * .9; ctx.moveTo(-cx2, -sy2); ctx.lineTo(cx2, sy2); } ctx.stroke(); }
-      ctx.restore();
-    } else if (S.trail === 'aurora') { ctx.globalAlpha *= .5; glowAt(AURORA[Math.floor(s / 18 + G.t * 4) % 5], px, py, z * 1.5, ctx.globalAlpha); }
-  }
-  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  const col = G.cur.sp === 'bomb' ? HP().col : G.cur.sp ? '#ffffff' : BB.COLORS[G.cur.c].hex;
+  aimDots(ctx, pts, cum, total, Math.min(full, lim), col, S.trail, G.t);
   // Power-ups always show where they land and what they will take out, even past the guide limit.
   if (G.cur.sp && tr.cell) { drawImpact(tr.cell); return; }
   if (full <= lim && tr.cell) {
     const [r, c] = tr.cell, x = colX(r, c), y = rowY(r);
     ctx.globalAlpha = .3 + .1 * Math.sin(G.t * 8); drawB(G.cur, x, y, 1); ctx.globalAlpha = .85;
-    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.setLineDash([4, 5]); ctx.lineDashOffset = -G.t * 20;
-    ctx.beginPath(); ctx.arc(x, y, R - 1, 0, TAU); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+    aimRing(ctx, x, y, S.skin, G.t); ctx.globalAlpha = 1;
   }
+}
+// the aim: dots in your bauble's colour, dressed faintly by your trail
+function aimDots(c, pts, cum, total, span, col, t, tm) {
+  const gl = BB.glow(col);
+  c.globalCompositeOperation = 'lighter';
+  let seg = 1;
+  for (let s = 34 + (tm * 70) % 18; s < total; s += 18) {
+    while (cum[seg] < s && seg < cum.length - 1) seg++;
+    const a = pts[seg - 1], b = pts[seg], q = (s - cum[seg - 1]) / ((cum[seg] - cum[seg - 1]) || 1);
+    const fade = 1 - s / (span + 80), z = 6 + 6 * fade;
+    const px = a[0] + (b[0] - a[0]) * q, py = a[1] + (b[1] - a[1]) * q;
+    c.globalAlpha = .3 + .7 * fade; c.drawImage(gl, px - z, py - z, 2 * z, 2 * z);
+    if (t !== 'glow') aimDeco(c, t, px, py, z, s, col, tm);
+  }
+  c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+}
+function aimDeco(c, t, px, py, z, s, col, tm) {
+  const a0 = c.globalAlpha, n = Math.round(s / 18);
+  c.save(); c.translate(px, py);
+  if (t === 'stars' || t === 'snow') { // a faint little star or snowflake in the bauble's colour
+    c.rotate(tm * 1.5 + s * .02); c.fillStyle = c.strokeStyle = col; c.globalAlpha = a0 * .45; c.scale(.8, .8);
+    if (t === 'stars') { U.star(c, 0, 0, 5, z * .95, z * .42); c.fill(); }
+    else { c.lineWidth = 1.6; c.lineCap = 'round'; c.beginPath(); for (let k = 0; k < 3; k++) { const an = k * Math.PI / 3, cx2 = Math.cos(an) * z * .9, sy2 = Math.sin(an) * z * .9; c.moveTo(-cx2, -sy2); c.lineTo(cx2, sy2); } c.stroke(); }
+  } else if (t === 'aurora') { const zz = z * 1.5; c.globalAlpha = a0 * .5; c.drawImage(BB.glow(AURORA[Math.floor(s / 18 + tm * 4) % 5]), -zz, -zz, 2 * zz, 2 * zz); }
+  else if (t === 'candy') { if (n % 2) { const zz = z * 1.15; c.globalAlpha = a0 * .5; c.drawImage(BB.glow('#ffffff'), -zz, -zz, 2 * zz, 2 * zz); } else { c.globalCompositeOperation = 'source-over'; c.globalAlpha = a0 * .35; c.strokeStyle = '#ff3355'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, z * .75, 0, TAU); c.stroke(); } }
+  else if (t === 'hearts') { const w = z * 1.5; c.translate(0, -z * .2 + Math.sin(tm * 4 + n) * 1.5); c.globalAlpha = a0 * .42; c.drawImage(heartSpr(HEARTC[n % 3]), -w / 2, -w / 2, w, w); }
+  else if (t === 'confetti') { c.globalCompositeOperation = 'source-over'; c.rotate(tm * 3 + n); c.globalAlpha = a0 * .4; c.fillStyle = CONFC[n % CONFC.length]; c.fillRect(z * .55, -1.6, 5, 3.2); c.fillStyle = CONFC[(n + 3) % CONFC.length]; c.fillRect(-z * .55 - 5, -1.6, 5, 3.2); }
+  else if (t === 'fireworks') { const tw = Math.abs(Math.sin(tm * 5 + n * 1.7)), w = z * 2.2 * (.5 + tw * .5); c.globalAlpha = a0 * .45 * tw; c.drawImage(sparkSpr(), -w / 2, -w / 2, w, w); }
+  c.restore();
+}
+// where the shot will land: a dashed ring in your launcher's colour
+function aimRing(c, x, y, skin, tm) {
+  const rc = (SKINS[skin] || SKINS.classic).ring;
+  c.globalAlpha = .85; c.lineWidth = 2; c.setLineDash([4, 5]); c.lineDashOffset = -tm * 20;
+  if (rc === 'rainbow') { for (let i = 0; i < 6; i++) { c.strokeStyle = RAINBOW[(i + Math.floor(tm * 4)) % 6]; c.beginPath(); c.arc(x, y, R - 1, i * TAU / 6, (i + 1) * TAU / 6); c.stroke(); } }
+  else { c.strokeStyle = rc; c.beginPath(); c.arc(x, y, R - 1, 0, TAU); c.stroke(); }
+  c.setLineDash([]);
 }
 const BLAST = D * 2.2;
 // Which cells a power-up would take out if it landed at [r, c] (same rules as resolve()).
@@ -1828,6 +1883,7 @@ function showHub(tab, opt = {}) {
   if (prev !== hubTab && !opt.quiet) { const b = ov.querySelector('.tb.on .tb-ic'); if (b) restart(b, 'pop'); }
   if (hubTab === 'tree') bindTree(opt);
   fitPane();
+  const cv = ov.querySelector('.ws-cv'); if (cv) shopPreview(cv, cv.dataset.trail, cv.dataset.skin);
   // today's present offers itself once a day, on the Play tab (never mid-game); its chip stays as the way back
   if (hubTab === 'play' && !G.inLevel && dailyAvail() && S.daily.shown !== dayKey()) {
     S.daily.shown = dayKey(); persist();
@@ -2402,6 +2458,7 @@ function bindTree() {
 }
 // ---- Santa's Workshop: spend Jingle Coins on helpers; the one you pick rides along on every door ----
 const _spu = {};
+function bigURL(k) { const key = 'big:' + k; if (_spu[key]) return _spu[key]; const c = BB.bigSprite && BB.bigSprite(k, 6); return c ? (_spu[key] = c.toDataURL()) : ''; }
 function sprURL(k) { const c = BB.spr && BB.spr[k]; if (!c) return ''; const key = k + c.width; return _spu[key] || (_spu[key] = c.toDataURL()); }
 // everything in the Workshop, by kind: what's owned, what's picked, and the catalogue
 const SHOP = {
@@ -2422,17 +2479,83 @@ function trailURL(id) {
   const key = 'trail:' + id + BB.spr.b[0].width; if (_spu[key]) return _spu[key];
   const c = document.createElement('canvas'); c.width = 220; c.height = 120; const x = c.getContext('2d');
   const pt = q => [24 + q * 160, 100 - Math.sin(q * Math.PI * .8) * 74], hex = BB.COLORS[3].hex;
-  x.globalCompositeOperation = 'lighter';
-  if (id === 'aurora') { x.lineCap = 'round'; for (let i = 1; i <= 24; i++) { const [a, b] = pt((i - 1) / 24 * .82), [c2, d] = pt(i / 24 * .82); x.globalAlpha = .6 * i / 24; x.strokeStyle = AURORA[Math.floor(i / 3) % 5]; x.lineWidth = 3 + 13 * i / 24; x.beginPath(); x.moveTo(a, b); x.lineTo(c2, d); x.stroke(); } }
-  for (let i = 0; i < 9; i++) {
-    const [px, py] = pt(i / 9 * .8), z = 6 + i * .5; x.globalAlpha = .4 + i * .06; x.drawImage(BB.glow(hex), px - z, py - z, 2 * z, 2 * z);
-    if (id === 'stars' || id === 'snow') { const im = id === 'stars' ? BB.spr.fxStar : BB.spr.fxFlake, w = z * 1.6; x.save(); x.translate(px, py + (id === 'snow' ? 8 : -6)); x.rotate(i); x.drawImage(im, -w / 2, -w / 2, w, w); x.restore(); }
-  }
-  x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
+  // the whole look in one still: what the shot sheds, then the aim dots it dresses
+  const tr = [], ps = [], emit = p => ps.push(p);
+  for (let i = 0; i <= 30; i++) { const [px, py] = pt(.45 + i / 30 * .45); trailFx({ x: px, y: py }, id, emit, tr); for (const p of ps) if (!p.done) { const dt = rnd(.05, .4); p.t = dt; if (p.g) p.vy += p.g * dt; p.x += (p.vx || 0) * dt; p.y += (p.vy || 0) * dt; p.done = 1; } }
+  if (tr.length > 1) drawRibbon(x, tr, id, true, 0);
+  for (const p of ps) { if (p.sz) p.sz *= 1.7; if (p.w && p.k === 'c') { p.w *= 1.6; p.h *= 1.6; } }
+  drawParts(x, ps.filter((p, i) => i % 2 === 0));
+  const pts = [], cum = [0]; for (let i = 0; i <= 20; i++) { pts.push(pt(i / 20 * .5)); if (i) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); }
+  aimDots(x, pts, cum, cum[20], cum[20], hex, id, .3);
   const [bx, by] = pt(.9); x.drawImage(BB.glow(hex), bx - 30, by - 30, 60, 60); x.drawImage(BB.spr.b[3], bx - 22, by - 22, 44, 44);
   return (_spu[key] = c.toDataURL());
 }
 let shopTab = 'helper';
+// draws a list of particles onto any canvas (the Workshop preview and tile pictures use it)
+function drawParts(c, ps) {
+  for (const p of ps) if (p.k === 'c') { const q = p.t / p.life; c.globalAlpha = 1 - q * q; c.fillStyle = p.col; const w = p.w * Math.abs(Math.cos(p.t * 9 + p.rot)); c.save(); c.translate(p.x, p.y); c.rotate(p.rot); c.fillRect(-w / 2, -p.h / 2, w, p.h); c.restore(); }
+  c.globalCompositeOperation = 'lighter';
+  for (const p of ps) {
+    const q = p.t / p.life;
+    if (p.k === 'g') { const z = p.sz * (1 - .5 * q); c.globalAlpha = 1 - q; c.drawImage(p.img, p.x - z / 2, p.y - z / 2, z, z); }
+    else if (p.k === 'im') { c.globalAlpha = (1 - q) * Math.min(1, q * 8); c.save(); c.translate(p.x, p.y); c.rotate(p.rot); c.drawImage(p.img, -p.sz / 2, -p.sz / 2, p.sz, p.sz); c.restore(); }
+    else if (p.k === 'r') { c.globalAlpha = (1 - q) * .9; c.strokeStyle = p.col; c.lineWidth = p.w * (1 - q) + .5; c.beginPath(); c.arc(p.x, p.y, p.r0 + (p.r1 - p.r0) * ease(q), 0, TAU); c.stroke(); }
+  }
+  c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+}
+// The Workshop's big preview for trails and launchers: the launcher aims (dots dressed by the trail, the ring in the
+// launcher's colour), then fires, and the shot flies with its trail. Loops while the Workshop is open.
+let prevRun = 0;
+function shopPreview(cv, trail, skin) {
+  const run = ++prevRun, c = cv.getContext('2d'), ps = [], rib = [], VW = 360, VH = 250;
+  const emit = p => { if (ps.length < 260) { p.t = 0; ps.push(p); } };
+  let t0 = performance.now(), last = t0, shot = 0, ci = 3, w = 0, h = 0;
+  const path = ang => { // from the launcher, bouncing off the sides, up to the top
+    const pts = [[VW / 2, VH - 76]]; let [x, y] = pts[0], dx = Math.cos(ang), dy = -Math.sin(ang);
+    for (let k = 0; k < 3 && y > 34; k++) {
+      const tx = dx > 0 ? (VW - 14 - x) / dx : dx < 0 ? (14 - x) / dx : 1e9, ty = (34 - y) / dy, s = Math.min(tx, ty);
+      x += dx * s; y += dy * s; pts.push([x, y]); if (s === tx) dx = -dx; else break;
+    }
+    const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    return { pts, cum, len: cum[cum.length - 1] };
+  };
+  const at = (P, d) => { let i = 1; while (i < P.cum.length - 1 && P.cum[i] < d) i++; const a = P.pts[i - 1], b = P.pts[i], q = clamp((d - P.cum[i - 1]) / ((P.cum[i] - P.cum[i - 1]) || 1), 0, 1); return [a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q]; };
+  const angs = [1.05, 2.2, 1.45, .62, 1.9, 2.5];
+  const frame = now => {
+    if (run !== prevRun || !cv.isConnected) return;
+    requestAnimationFrame(frame);
+    const dpr = Math.min(2, devicePixelRatio || 1), cw = cv.clientWidth, chh = cv.clientHeight;
+    if (cw !== w || chh !== h) { w = cw; h = chh; cv.width = Math.max(1, Math.round(w * dpr)); cv.height = Math.max(1, Math.round(h * dpr)); }
+    const dt = Math.min(.05, (now - last) / 1000); last = now;
+    const tm = (now - t0) / 1000, cyc = 2.6, k = Math.floor(tm / cyc), ph = tm - k * cyc, ang = angs[k % angs.length], P = path(ang), col = BB.COLORS[(ci + k) % BB.COLORS.length];
+    const aimT = 1.3, fly = P.len / 420;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height);
+    const sc = Math.min(cv.width / VW, cv.height / VH); c.setTransform(sc, 0, 0, sc, (cv.width - VW * sc) / 2, (cv.height - VH * sc) / 2);
+    // the shot: emit along the way, burst on landing
+    if (ph > aimT && ph < aimT + fly) { const [x, y] = at(P, (ph - aimT) * 420); trailFx({ x, y }, trail, emit, rib); shot = 1; }
+    else if (shot && ph >= aimT + fly) { shot = 0; const e2 = P.pts[P.pts.length - 1]; trailLand(e2[0], e2[1], trail, emit); emit({ k: 'r', x: e2[0], y: e2[1], r0: 8, r1: 30, w: 3, col: '#ffffff', life: .35, vx: 0, vy: 0 }); }
+    for (let i = ps.length - 1; i >= 0; i--) { const p = ps[i]; p.t += dt; if (p.t >= p.life) { ps.splice(i, 1); continue; } if (p.g) p.vy += p.g * dt; if (p.dr) { const f = Math.exp(-p.dr * dt); p.vx *= f; p.vy *= f; } p.x += p.vx * dt; p.y += p.vy * dt; if (p.vr) p.rot += p.vr * dt; }
+    if (rib.length) drawRibbon(c, rib, trail, ph > aimT && ph < aimT + fly, tm);
+    drawParts(c, ps);
+    // aiming: the barrel swings over, the dots and the landing ring appear
+    const swing = ease(clamp(ph / .5, 0, 1)), prevA = angs[(k + angs.length - 1) % angs.length], a = ph < aimT ? prevA + (ang - prevA) * swing : ang;
+    if (ph > .45 && ph < aimT) {
+      const fadeIn = clamp((ph - .45) / .2, 0, 1); c.save(); c.globalAlpha = fadeIn;
+      aimDots(c, P.pts, P.cum, P.len - 20, P.len, col.hex, trail, tm);
+      const e2 = P.pts[P.pts.length - 1]; c.globalAlpha = .35 * fadeIn; c.drawImage(BB.spr.b[(ci + k) % BB.COLORS.length], e2[0] - 22, e2[1] - 22, 44, 44);
+      c.globalAlpha = fadeIn; aimRing(c, e2[0], e2[1], skin, tm); c.restore();
+    }
+    // the flying bauble
+    if (ph > aimT && ph < aimT + fly) { const [x, y] = at(P, (ph - aimT) * 420); c.globalCompositeOperation = 'lighter'; c.drawImage(BB.glow(col.hex), x - 26, y - 26, 52, 52); c.globalCompositeOperation = 'source-over'; c.drawImage(BB.spr.b[(ci + k) % BB.COLORS.length], x - 22, y - 22, 44, 44); }
+    // the launcher
+    const sk = BB.spr.skin[skin] || BB.spr.skin.classic, lx = VW / 2, ly = VH - 76;
+    c.save(); c.translate(lx, ly); c.scale(.74, .74); c.save(); c.rotate(-a); c.drawImage(sk.barrel, -8, -16, 80, 32); c.restore();
+    c.drawImage(sk.base, -110, -30, 220, 130);
+    if (ph < aimT) c.drawImage(BB.spr.b[(ci + k) % BB.COLORS.length], -18, -20, 36, 36);
+    c.restore();
+  };
+  requestAnimationFrame(frame);
+}
 function priceBtn(kind, id, it) {
   const can = S.coins >= it.price;
   return `<button class="btn buy ${can ? 'primary' : 'short'}" data-act="buy" data-kind="${kind}" data-id="${id}" aria-label="Unlock ${esc(it.name)} for ${it.price} coins">${IC.coin}${it.price}</button>`;
@@ -2445,30 +2568,35 @@ function showShop(just, tab) { if (tab) shopTab = tab; showHub('shop', { just, q
 // Tap something you own and you're using it; tap something locked and its price is right there.
 const shopSel = {};
 const shopFocus = () => shopSel.cur || ['helper', S.helper];
+const SHOPTABS = [['helper', 'Helpers'], ['trail', 'Trails'], ['skin', 'Launchers']];
 function shopHTML(just) {
-  const [fk, fid] = shopFocus();
+  if (shopSel.cur) { shopTab = shopSel.cur[0]; shopSel[shopTab] = shopSel.cur[1]; delete shopSel.cur; }
+  const fk = shopTab, fid = SHOP[fk].reg()[shopSel[fk]] ? shopSel[fk] : S[SHOP[fk].pick];
+  const seen = S.shopSeen || [], fresh = kind => Object.entries(SHOP[kind].reg()).some(([id, it]) => !S[SHOP[kind].own].includes(id) && S.coins >= it.price && !seen.includes(kind + id));
+  const dots = Object.fromEntries(SHOPTABS.map(([kd]) => [kd, fresh(kd)]));
   S.shopSeen = []; for (const [kind, k] of Object.entries(SHOP)) for (const [id, it] of Object.entries(k.reg())) if (S.coins >= it.price) S.shopSeen.push(kind + id); persist();
   const art = (kind, id, it) => kind === 'helper' ? sprURL(it.spr) : kind === 'trail' ? trailURL(id) : skinURL(id);
   const tile = (kind, id, it) => {
-    const k = SHOP[kind], own = S[k.own].includes(id), on = S[k.pick] === id, sel = fk === kind && fid === id;
+    const k = SHOP[kind], own = S[k.own].includes(id), on = S[k.pick] === id, sel = fid === id;
     return `<button class="wt ${kind} ${on ? 'on' : ''} ${own ? '' : 'locked'} ${sel ? 'sel' : ''} ${just === id ? 'just' : ''}" data-act="wsel" data-kind="${kind}" data-id="${id}" style="--hc:${it.col || '#ffd166'}" aria-pressed="${sel}" aria-label="${esc(it.full || it.name)}${on ? ', in use' : own ? '' : `, ${it.price} coins`}">
       <span class="wt-art"><img src="${art(kind, id, it)}" alt=""></span><b>${esc(it.name)}</b>${on ? `<span class="wt-on" aria-hidden="true">✓</span>` : own ? '' : `<span class="wt-p">${IC.coin}${it.price}</span>`}</button>`;
   };
-  const row = kind => `<div class="wts ${kind}">${Object.entries(SHOP[kind].reg()).map(([id, it]) => tile(kind, id, it)).join('')}</div>`;
+  const grid = kind => `<div class="wg ${kind}" role="tabpanel">${Object.entries(SHOP[kind].reg()).map(([id, it]) => tile(kind, id, it)).join('')}</div>`;
   // the panel: what it is, what it does, and the one thing to do with it
   const k = SHOP[fk], it = k.reg()[fid], own = S[k.own].includes(fid), on = S[k.pick] === fid;
   const act = on ? `<span class="hc-on">✓ ${fk === 'helper' ? 'With you' : 'In use'}</span>` : own ? `<button class="btn" data-act="equip" data-kind="${fk}" data-id="${fid}">${fk === 'helper' ? 'Take along' : 'Use'}</button>` : priceBtn(fk, fid, it);
-  const what = fk === 'helper' ? it.blurb : fk === 'trail' ? it.blurb : 'A finish for your launcher.';
-  const det = `<div class="wdet ${fk} ${own ? '' : 'locked'}" style="--hc:${it.col || '#ffd166'}"><span class="wd-art"><img src="${art(fk, fid, it)}" alt=""></span>
-    <span class="wd-txt"><b>${esc(it.full || it.name)}</b><span>${esc(what)}</span>${own ? '' : needBar(it)}</span><span class="hc-act">${act}</span></div>`;
-  return (`<div class="sheet shop"><div class="shop-head"><h2>Santa's Workshop</h2><span class="wallet" id="wallet" aria-label="${S.coins} Jingle Coins">${IC.coin}<b>${fmt(S.coins)}</b></span></div>
-    <h3 class="shop-h">Helpers</h3>${row('helper')}<h3 class="shop-h">Shot trails</h3>${row('trail')}<h3 class="shop-h">Launchers</h3>${row('skin')}
-    ${det}
+  const what = fk === 'helper' ? it.blurb : fk === 'trail' ? it.blurb : it.ring === 'rainbow' ? 'Every colour at once, with a rainbow ring where your shot will land.' : 'A new finish for your launcher, and a matching ring where your shot will land.';
+  const stageArt = fk === 'helper' ? `<img src="${bigURL(it.spr) || art(fk, fid, it)}" alt="">` : `<canvas class="ws-cv" data-trail="${fk === 'trail' ? fid : S.trail}" data-skin="${fk === 'skin' ? fid : S.skin}" aria-hidden="true"></canvas>`;
+  const det = `<div class="wstage ${fk} ${own ? '' : 'locked'}" style="--hc:${it.col || '#ffd166'}"><div class="ws-art">${stageArt}</div>
+    <div class="ws-info"><span class="wd-txt"><b>${esc(it.full || it.name)}</b><span>${esc(what)}</span>${own ? '' : needBar(it)}</span><span class="hc-act">${act}</span></div></div>`;
+  const tabs = `<div class="wtabs" role="tablist">${SHOPTABS.map(([kd, l]) => `<button role="tab" class="wtab ${kd === fk ? 'on' : ''}" data-act="shoptab" data-id="${kd}" aria-selected="${kd === fk}">${l}${dots[kd] && kd !== fk ? '<i class="tb-dot" aria-hidden="true"></i>' : ''}</button>`).join('')}</div>`;
+  return (`<div class="sheet shop ws2"><div class="shop-head"><h2>Santa's Workshop</h2><span class="wallet" id="wallet" aria-label="${S.coins} Jingle Coins">${IC.coin}<b>${fmt(S.coins)}</b></span></div>
+    ${tabs}${det}${grid(fk)}
     <div class="w-more"><button class="wm" data-act="decorshop">${IC.brush}<span><b>Tree decorations</b><small>Lights, tinsel, snow and more</small></span></button><button class="wm" data-act="mkgo"><span class="wm-b">${BM.svg(S.made || BM.DEF)}</span><span><b>Bauble parts</b><small>Shapes, glass and caps</small></span></button></div></div>`);
 }
 function wSel(el) {
   const kind = el.dataset.kind, id = el.dataset.id, k = SHOP[kind];
-  shopSel.cur = [kind, id];
+  shopSel[kind] = id; shopTab = kind;
   if (S[k.own].includes(id) && S[k.pick] !== id) { pickItem(kind, id); persist(); A.swap(); showShop(id); return; }
   A.click(); showShop();
 }
@@ -2495,7 +2623,7 @@ function pickItem(kind, id) {
   if (kind === 'helper' && G.inLevel) { G.hp = id; paintPow(); }
 }
 function buyItem(el) {
-  const kind = el.dataset.kind || 'helper', k = SHOP[kind], id = el.dataset.id, it = k && k.reg()[id], card = el.closest('.wdet') || ov.querySelector(`.wt[data-id="${el.dataset.id}"]`);
+  const kind = el.dataset.kind || 'helper', k = SHOP[kind], id = el.dataset.id, it = k && k.reg()[id], card = el.closest('.wstage') || ov.querySelector(`.wt[data-id="${el.dataset.id}"]`);
   if (!it || S[k.own].includes(id)) return;
   if (S.coins < it.price) { restart(card, 'nope'); A.thunk(); return; }
   const before = S.coins;
@@ -2732,14 +2860,16 @@ function showWin(stars, xp, newBest, best, orn, coins = 0, pay = []) {
   requestAnimationFrame(tick);
 }
 // out of baubles: spend some coins to keep going (it costs a little more each time on the same run)
-const rescueCost = () => 40 + 30 * (G.saves || 0);
+// cheap on purpose (a replay pays 10 to 25): it's a small kindness, not a toll. Each extra rescue on the same run costs 10 more
+const rescueCost = () => 10 + 10 * (G.saves || 0);
 function showLose() {
   const L = G.L, msg = L.g === 'gifts' ? `You delivered ${G.got} of ${G.goal} gifts.` : L.g === 'deer' ? `You freed ${G.got} of ${G.goal} reindeer.` : `You cleared ${pct()}% of the tree.`;
   const cost = rescueCost(), can = S.coins >= cost, close = (L.g === 'clear' ? pct() / 100 : G.got / G.goal) >= .7;
-  const keep = `<button class="btn ${can ? 'primary' : 'short'} rescue" data-act="rescue" ${can ? '' : 'aria-disabled="true"'}><span>${IC.play}5 more baubles</span><em>${IC.coin}${cost}</em></button>
-    ${can ? '' : `<small class="rs-need">You need ${fmt(cost - S.coins)} more coins to keep going</small>`}`;
+  // "Try again" is the bright button; buying more baubles is there, but quiet, so little fingers don't spend by reflex
+  const keep = `<button class="btn ghost rescue ${can ? '' : 'short'}" data-act="rescue" ${can ? '' : 'aria-disabled="true"'} aria-label="5 more baubles for ${cost} coins"><span>${IC.plus}5 more baubles</span><em>${IC.coin}${cost}</em></button>`;
   showCard(`<div class="sheet">${chips()}<div class="goal-big">${goalIcon(L.g)}</div><h2>Out of baubles!</h2><p class="sub">${esc(msg)}${close ? ' So close!' : ''}</p>
-    ${keep}<div class="row"><button class="btn ${can ? '' : 'primary'}" data-act="restart">${IC.redo}Try again</button><button class="btn" data-act="cal">${IC.cal}Calendar</button></div></div>`);
+    <button class="btn primary big" data-act="restart">${IC.redo}Try again</button><div class="row lose-row">${keep}<button class="btn ghost" data-act="cal">${IC.cal}Calendar</button></div>
+    ${can ? '' : `<small class="rs-need">${fmt(cost - S.coins)} more coins for 5 more baubles</small>`}</div>`);
 }
 function rescue() {
   const cost = rescueCost(), b = bcard.querySelector('.rescue');
