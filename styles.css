@@ -655,10 +655,13 @@ body:not(.wide) .hud{display:flex;align-items:center;gap:10px;width:100%;height:
 .me-pane{max-width:460px;text-align:left}
 .me-card{position:relative;display:flex;align-items:center;gap:16px}
 .me-id{flex:1;min-width:0}
-.me-id h2{margin:0;font-size:26px;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:40px}
+.me-id h2{margin:0;font-size:26px;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.me-nm{display:flex;align-items:center;gap:8px;min-width:0}
 .me-id .rank{margin:2px 0 8px;color:#ffd166;font-weight:600}
 .xp-t{display:block;margin-top:5px;font-size:12px;color:var(--muted)}
-.me-card .ed{position:absolute;top:-4px;right:-4px;width:38px;height:38px;font-size:18px}
+.me-av{position:relative;flex:none}
+.me-card .ed{position:absolute;right:-4px;bottom:-2px;width:32px;height:32px;padding:0;font-size:15px;border-radius:50%;border:2px solid #0e1a40;background:#ffd166;color:#3a2400;box-shadow:0 2px 8px rgba(0,0,0,.45)}
+@media (max-width:979px){.hub .me-nm{padding-right:46px}}
 .me-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:18px 0 4px}
 .me-stats span{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 2px;border-radius:14px;background:rgba(255,255,255,.06);text-align:center}
 .me-stats svg{width:20px;height:20px;color:#ffd34d}.me-stats em{font-style:normal;font-size:17px;line-height:20px}
@@ -1215,9 +1218,17 @@ body:not(.wide) #board{margin-block:auto}
 .cz-stage{position:relative;flex:1 1 auto;min-height:110px;margin-top:10px;border-radius:20px;overflow:hidden;border:2px solid color-mix(in srgb,var(--hc,#ffd166) 40%,transparent);background:radial-gradient(110% 85% at 50% 38%,color-mix(in srgb,var(--hc,#ffd166) 20%,#1c2c66),#0a1230 82%)}
 .cz-stage.glowup{animation:glowUp .9s ease-out}
 .cz-stage .ws-cv{position:absolute;inset:0;width:100%;height:100%}
-.cz-big{position:absolute;inset:12px;width:calc(100% - 24px);height:calc(100% - 24px);object-fit:contain;animation:hcBob 2.8s ease-in-out infinite;filter:drop-shadow(0 10px 18px rgba(0,0,0,.45))}
-.cz-stage.tree{border:0;background:none;border-radius:0;overflow:visible}
-.cz-stage.tree .tree-box{position:absolute;top:0;bottom:0;left:50%;transform:translateX(-50%);width:auto!important;height:100%;max-width:100%;margin:0}
+.cz-hp{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:clamp(10px,5cqw,24px);padding:10px clamp(14px,6cqw,30px)}
+.cz-hp img{flex:none;width:auto;height:min(76cqh,150px);aspect-ratio:1;object-fit:contain;animation:hcBob 2.8s ease-in-out infinite;filter:drop-shadow(0 8px 14px rgba(0,0,0,.45))}
+.cz-hpt{flex:0 1 250px;min-width:0;display:flex;flex-direction:column;gap:5px;text-align:left;animation:hpIn .35s ease-out both}
+.cz-hpt b{font-size:clamp(18px,6cqw,23px);line-height:1.15;color:#ffe9b0}
+.cz-hpt span{font-size:clamp(14px,4.4cqw,16px);line-height:1.35;color:rgba(255,255,255,.86)}
+@keyframes hpIn{from{opacity:0;transform:translateY(6px)}}
+@container (max-aspect-ratio:1/1){.cz-hp{flex-direction:column;gap:14px}.cz-hp img{height:min(42cqh,170px)}.cz-hpt{flex:none;text-align:center;align-items:center;max-width:300px}}
+@container (max-height:130px){.cz-hp img{height:calc(100cqh - 18px)}.cz-hpt{gap:2px}.cz-hpt b{font-size:16px}.cz-hpt span{font-size:13px;line-height:1.25}}
+@media (prefers-reduced-motion:reduce){.cz-hp img,.cz-hpt{animation:none}}
+.cz-stage.tree{overflow:hidden}
+.cz-stage.tree .tree-box{position:absolute;top:8px;bottom:4px;left:50%;transform:translateX(-50%);width:auto!important;height:calc(100% - 12px);max-width:100%;margin:0}
 .cz-stage.mk .mk-stage{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px}
 .cz-stage.mk .mk-b{width:auto;height:max(60px,calc(100% - 64px));max-height:230px}
 .cz-stage.mk .mk-name{min-height:0;margin-top:6px}
@@ -1378,3 +1389,17 @@ body:not(.wide) #board{margin-block:auto}
 @keyframes cheerIn{from{opacity:0;transform:translateX(-50%) translateY(14px) scale(.6)}}
 @keyframes cheerOut{to{opacity:0;transform:translateX(-50%) translateY(10px) scale(.9)}}
 
+/* more to scroll: a soft edge, and a bobbing arrow */
+.cz-row{position:relative}
+.cz-strip.more-r,.tray.more-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 44px),transparent)}
+.cz-strip.more-l,.tray.more-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 36px);mask-image:linear-gradient(90deg,transparent,#000 36px)}
+.cz-strip.more-l.more-r,.tray.more-l.more-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 44px),transparent)}
+.cz-row.more-r::after{content:"";position:absolute;right:0;top:50%;width:24px;height:24px;margin-top:-12px;border-radius:50%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='12' fill='%23ffd166'/%3E%3Cpath d='M10 7l5 5-5 5' fill='none' stroke='%233a2400' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat;box-shadow:0 2px 8px rgba(0,0,0,.5);pointer-events:none;z-index:2;animation:moreR 1.1s ease-in-out infinite}
+.cz-rows.more-d::after,.hub-pane.more-d::after{content:"";position:sticky;bottom:0;flex:none;align-self:stretch;height:40px;margin-top:-40px;pointer-events:none;z-index:3;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='12' fill='%23ffd166'/%3E%3Cpath d='M7 10l5 5 5-5' fill='none' stroke='%233a2400' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center bottom 4px/26px 26px no-repeat,linear-gradient(rgba(8,14,40,0),rgba(8,14,40,.92));animation:moreD 1.1s ease-in-out infinite}
+@keyframes moreR{50%{transform:translateX(-5px)}}
+@keyframes moreD{50%{background-position:center bottom 9px,0 0}}
+@media (prefers-reduced-motion:reduce){.cz-row.more-r::after,.cz-rows.more-d::after,.hub-pane.more-d::after{animation:none}}
+/* Decorate: the tree sits in a framed preview like the Workshop's, and its tiles are close-ups */
+.cz-stage.tree .tree-bg{overflow:visible}
+.cz-t.dec.zoom .cz-a>svg{width:100%;height:100%;border-radius:10px}
+.cz-t.dec.lights .tl{animation:twinkle 2.2s ease-in-out infinite}.cz-t.dec.lights .chase .tl{animation:chase 1.2s linear infinite}

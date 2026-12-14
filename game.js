@@ -56,13 +56,13 @@ IC.coin = '<svg viewBox="0 0 24 24" class="coin-ic" aria-hidden="true"><circle c
 const HELPERS = {
   // charge: how fast the shared meter fills for this helper (the stronger the helper, the slower)
   blitzy: { name: 'Blitzy', full: 'Blitzy the Reindeer', short: 'Blitzy', price: 0, charge: 1, spr: 'bomb', col: '#ff5a3a', glow: '#ff4a2a', key: 'blast',
-    blurb: 'Lands with a boom and blasts everything around him.', tip: 'Clears everything near where he lands.' },
+    blurb: 'Crash-lands with a boom and blasts every bauble around him.', tip: 'Clears everything near where he lands.' },
   sleigh: { name: "Santa's Sleigh", short: 'the sleigh', price: 400, charge: .7, spr: 'sleighB', col: '#ffc94a', glow: '#ffb02a', key: 'sweep',
     blurb: 'Sweeps a whole row and pops every colour it touches. Slow to charge.', tip: 'Sweeps a row and pops every colour it touches.' },
   elf: { name: 'Painter Elf', short: 'the elf', price: 600, charge: .85, spr: 'elf', col: '#ff7ab0', glow: '#ff5a9a', key: 'paint',
-    blurb: "Paints baubles in your next colour. Then fire into the paint!", tip: "Paints baubles in your next colour. Then fire into the paint!" },
+    blurb: "Paints the baubles where he lands in your next colour. Then fire into the paint!", tip: "Paints baubles in your next colour. Then fire into the paint!" },
   goblin: { name: 'Gobble Goblin', short: 'the goblin', price: 800, charge: .8, spr: 'goblin', col: '#5fe07a', glow: '#3ccf5a', key: 'gobble',
-    blurb: 'Gobbles up to 10 baubles of one colour, and burps one back for every 4.', tip: 'Gobbles up to 10 of one colour. Every 4 gives a bauble back.' },
+    blurb: 'Gobbles up to 10 baubles of one colour, and gives you a spare bauble for every 4.', tip: 'Gobbles up to 10 of one colour. Every 4 gives a bauble back.' },
 };
 // bonus baubles fly into the bauble counter, and it counts up as each one lands
 function giveShots(n, x, y, delay = 0) {
@@ -1849,7 +1849,7 @@ function showHub(tab, opt = {}) {
   } else showOv(`<div class="hub">${pane}${tabbarHTML()}${close}</div>`, true);
   if (prev !== hubTab && !opt.quiet) { const b = ov.querySelector('.tb.on .tb-ic'); if (b) restart(b, 'pop'); }
   if (hubTab === 'tree') bindTree(opt);
-  fitPane(); czRestore(prev !== hubTab || opt.fresh);
+  fitPane(); czRestore(prev !== hubTab || opt.fresh); requestAnimationFrame(moreAll);
   const cv = ov.querySelector('.ws-cv'); if (cv) shopPreview(cv, cv.dataset.trail, cv.dataset.skin);
   // today's present offers itself once a day, on the Play tab (never mid-game); its chip stays as the way back
   if (hubTab === 'play' && !G.inLevel && dailyAvail() && S.daily.shown !== dayKey()) {
@@ -1858,6 +1858,25 @@ function showHub(tab, opt = {}) {
   }
 }
 const showCalendar = () => showHub('play');
+// wherever there's more to scroll to, a soft edge and a bobbing arrow say so; they go once you reach the end
+const MORE_SEL = '.cz-strip,.cz-rows,.hub-pane,.tray';
+function moreHint(el) {
+  if (!el || !el.matches || !el.matches(MORE_SEL)) return;
+  const sw = el.scrollWidth - el.clientWidth, sh = el.scrollHeight - el.clientHeight, h = sw > 4 && getComputedStyle(el).overflowX !== 'hidden';
+  const r = h && el.scrollLeft < sw - 4, l = h && el.scrollLeft > 4, d = sh > 4 && el.scrollTop < sh - 4 && getComputedStyle(el).overflowY !== 'hidden';
+  el.classList.toggle('more-l', l); el.classList.toggle('more-r', r); el.classList.toggle('more-d', d);
+  if (el.classList.contains('cz-strip')) el.parentElement.classList.toggle('more-r', r);
+}
+const moreAll = () => ov.querySelectorAll(MORE_SEL).forEach(moreHint);
+document.addEventListener('scroll', e => moreHint(e.target), true);
+// with a mouse, the wheel slides a row of tiles sideways (until it reaches the end, then the page scrolls as usual)
+document.addEventListener('wheel', e => {
+  const st = e.target.closest && e.target.closest('.cz-strip'); if (!st || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+  const max = st.scrollWidth - st.clientWidth; if (max < 4) return;
+  if ((e.deltaY > 0 && st.scrollLeft >= max - 1) || (e.deltaY < 0 && st.scrollLeft <= 0)) return;
+  e.preventDefault(); st.scrollBy({ left: e.deltaY, behavior: 'auto' });
+}, { passive: false });
+addEventListener('resize', () => requestAnimationFrame(moreAll));
 // the newest door you can play today; if you've won them all, the one where you can still win the most stars
 const topOpen = () => Math.max(1, Math.min(S.un, openTo(), 25));
 const caughtUp = () => !!S.st[topOpen()];
@@ -1899,9 +1918,8 @@ function meHTML() {
     return `<div class="prow lb ${mine ? 'me' : ''}">${lb.length > 1 ? `<span class="medal m${i + 1}">${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</span>` : ''}${av(r.p)}<span><b>${esc(r.p.name)}${mine ? ' <i>you</i>' : ''}</b><small>${IC.star}${r.stars} · ${fmt(r.score)} pts</small></span></div>`;
   }).join('');
   return `<div class="sheet me-pane">
-    <div class="me-card">${av(me, 'xl')}<div class="me-id"><h2>${esc(me.name)}</h2><p class="rank">${me.guest ? 'Guest · progress isn’t saved' : esc(rk.name)}</p>
-      <div class="bar"><i style="width:${(rk.pct * 100).toFixed(1)}%"></i></div><small class="xp-t">${rk.next ? `${fmt(S.xp)} XP · ${fmt(rk.next)} to next rank` : `${fmt(S.xp)} XP · top rank!`}</small></div>
-      ${me.guest ? '' : `<button class="iconbtn ed" data-act="editp" aria-label="Change name or icon" title="Change name or icon">✎</button>`}</div>
+    <div class="me-card"><div class="me-av">${av(me, 'xl')}${me.guest ? '' : `<button class="iconbtn ed" data-act="editp" aria-label="Change name or icon" title="Change name or icon">✎</button>`}</div><div class="me-id"><div class="me-nm"><h2>${esc(me.name)}</h2></div><p class="rank">${me.guest ? 'Guest · progress isn’t saved' : esc(rk.name)}</p>
+      <div class="bar"><i style="width:${(rk.pct * 100).toFixed(1)}%"></i></div><small class="xp-t">${rk.next ? `${fmt(S.xp)} XP · ${fmt(rk.next)} to next rank` : `${fmt(S.xp)} XP · top rank!`}</small></div></div>
     <div class="me-stats"><span>${IC.star}<b>${starsOf(S)}</b><small>stars</small></span><span>${IC.coin}<b>${fmt(S.coins)}</b><small>coins</small></span><span><em>🔥</em><b>${di.streak}</b><small>streak</small></span><span><em>🎄</em><b>${have}</b><small>ornaments</small></span><span><em>💌</em><b>${S.tot.sent || 0}</b><small>sent</small></span></div>
     ${achvHTML()}
     <div class="me-sec"><div class="me-tg">${toggleBtn('sfx')}${toggleBtn('mus')}${toggleBtn('cb')}${canBuzz ? toggleBtn('vib') : ''}${fullBtn('tgl')}</div></div>
@@ -2236,19 +2254,23 @@ function treeHTML(opt = {}) {
       : `<div class="tree-act"><button class="btn" data-act="decor">${IC.brush}Decorate</button><button class="btn send-b" data-act="maker">${giftSVG()}<span>Send a bauble</span>${nw ? `<span class="sb-new">${nw} new</span>` : ''}</button></div>`}`}</div>`;
 }
 // decorating: a row of kinds, a row of things to try on the tree, and the one thing to do with whichever you tapped
+// the Decorate tiles are close-ups of the real tree, so each one looks like what you'll get
+const DTREE = `<defs><linearGradient id="dtg" x1="0" x2="1"><stop offset="0" stop-color="#1b6a3a"/><stop offset=".55" stop-color="#2b8f50"/><stop offset="1" stop-color="#145028"/></linearGradient><clipPath id="dclip"><path d="${TREE_PATH}"/></clipPath></defs>`
+  + `<rect x="-20" y="-20" width="340" height="420" fill="#0e1d48"/><rect x="136" y="326" width="28" height="36" rx="3" fill="#6b3d1f"/><rect x="136" y="326" width="10" height="36" fill="#7f4a26"/>`
+  + `<path d="${TREE_PATH}" fill="url(#dtg)" stroke="#0f3d20" stroke-width="2" stroke-linejoin="round"/>`;
 const decorArt = id => {
   const d = DECOR[id], c = d.cat;
-  if (c === 'lights') return `<svg viewBox="0 0 60 40"><path d="M2 12Q30 30 58 10" fill="none" stroke="#1d5a34" stroke-width="1.6"/>${[8, 19, 30, 41, 52].map((x, i) => `<circle class="tl" cx="${x}" cy="${12 + Math.sin(x / 60 * Math.PI) * 9}" r="${d.big ? 4.6 : 3.8}" fill="${d.cols[i % d.cols.length]}" style="animation-delay:${(i * (d.chase ? .12 : .4)).toFixed(2)}s"/>`).join('')}</svg>`;
-  if (c === 'tinsel') return `<svg viewBox="0 0 60 40"><rect width="60" height="40" rx="6" fill="#1f7a46"/>${garlandSVG(id).replace(/<path d="[^"]*"\/>/g, '<path d="M2 12Q30 34 58 12"/>')}</svg>`;
-  if (c === 'snow') return `<svg viewBox="0 0 300 380" class="dz"><path d="M150 34 L96 120 H120 L70 200 H98 L44 284 H74 L20 340 H280 L226 284 H256 L202 200 H230 L180 120 H204 Z" fill="#2b8f50"/>${snowSVG(id)}</svg>`;
-  if (c === 'under') return id === 'uNone' ? '<svg viewBox="0 0 60 40"><path d="M14 34h32" stroke="rgba(255,255,255,.35)" stroke-width="2" stroke-linecap="round"/></svg>' : `<svg viewBox="20 300 260 72">${underSVG(id)}</svg>`;
+  if (c === 'lights') return `<svg viewBox="98 186 104 104">${DTREE}<g class="${d.chase ? 'chase' : ''}">${TREE_LIGHTS.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${d.big ? 14 : 12}" fill="${d.cols[i % d.cols.length]}" opacity=".3"/><circle class="tl" cx="${x}" cy="${y}" r="${d.big ? 7.4 : 6.4}" fill="${d.cols[i % d.cols.length]}" style="animation-delay:${(d.chase ? i * .12 : i * .37 % 2.2).toFixed(2)}s"/>`).join('')}</g></svg>`;
+  if (c === 'tinsel') return `<svg viewBox="98 186 104 104">${DTREE}<g clip-path="url(#dclip)">${garlandSVG(id).replace('stroke-width="1.6" opacity=".55"', 'stroke-width="3.4" opacity=".95"')}</g></svg>`;
+  if (c === 'snow') return `<svg viewBox="0 0 300 380">${DTREE}${snowSVG(id)}</svg>`;
+  if (c === 'under') return `<svg viewBox="66 262 168 112">${DTREE}${underSVG(id)}</svg>`;
   return id === 'bNight' ? `<svg viewBox="0 0 300 380"><rect width="300" height="380" rx="18" fill="#10183a"/>${[[60, 80], [220, 60], [150, 150], [90, 240], [240, 220]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7" fill="#fff"/>`).join('')}</svg>` : `<svg viewBox="0 0 300 380">${roomSVG(id).replace(/id="(\w+)"/g, 'id="$1t"').replace(/url\(#(\w+)\)/g, (m, a) => a === 'tglow' ? 'url(#tglow)' : `url(#${a}t)`)}</svg>`;
 };
 let decorFocus = '';
 function decorTray() {
   const dec = curDecor();
   const rows = DCATS.map(c => czRow('d' + c.id, c.l, Object.entries(DECOR).filter(([, d]) => d.cat === c.id).map(([id, d]) => czTile({
-    act: 'dsel', kind: c.id, id, cls: 'dec ' + c.id, art: decorArt(id), name: d.name, price: d.price, own: ownDecor(id), sel: dec[c.id] === id,
+    act: 'dsel', kind: c.id, id, cls: 'dec zoom ' + c.id, art: decorArt(id), name: d.name, price: d.price, own: ownDecor(id), sel: dec[c.id] === id,
   })).join(''))).join('');
   const locked = Object.values(decorPrev).filter(id => !ownDecor(id)).map(id => ({ name: DECOR[id].name, price: DECOR[id].price }));
   const f = DECOR[decorFocus];
@@ -2603,9 +2625,10 @@ function shopHTML(just) {
   })).join(''))).join('');
   // the preview: your launcher firing with your trail, or (when you've just picked one) your helper, big
   const fk = shopFocusK, fid = shopCur(fk), it = SHOP[fk].reg()[fid];
-  const stage = fk === 'helper' ? `<img class="cz-big" src="${bigURL(it.spr) || art(fk, fid, it)}" alt="">`
+  // a helper: a picture of them and, beside it, what they do
+  const stage = fk === 'helper' ? `<div class="cz-hp"><img src="${bigURL(it.spr) || art(fk, fid, it)}" alt=""><span class="cz-hpt"><b>${esc(it.full || it.name)}</b><span>${esc(it.blurb)}</span></span></div>`
     : `<canvas class="ws-cv" data-trail="${shopCur('trail')}" data-skin="${shopCur('skin')}" aria-hidden="true"></canvas>`;
-  const what = (kd, x) => kd === 'skin' ? (x.ring === 'rainbow' ? 'Every colour, with a rainbow ring where your shot lands.' : 'A new finish, and a matching ring where your shot lands.') : x.blurb;
+  const what = (kd, x) => kd === 'helper' ? '' : kd === 'skin' ? (x.ring === 'rainbow' ? 'Every colour, with a rainbow ring where your shot lands.' : 'A new finish, and a matching ring where your shot lands.') : x.blurb;
   const locked = Object.entries(shopTry).map(([kd, id]) => { const x = SHOP[kd].reg()[id]; return { name: x.full || x.name, price: x.price }; });
   const bar = czBar(locked.length ? { locked, blurb: what(fk, it), buy: 'wbuy', undo: 'wundo' }
     : { name: it.full || it.name, blurb: what(fk, it), right: `<span class="hc-on">✓ ${fk === 'helper' ? 'With you' : 'In use'}</span>` });
