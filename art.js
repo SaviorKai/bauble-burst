@@ -570,12 +570,12 @@ function bigTree(x, th, rnd) {
     const y0 = top + (base - top) * (i / tiers) * .9 - (i ? 8 : 0), y1 = top + (base - top) * ((i + 1) / tiers);
     const w = 34 + W * .6 * Math.pow((i + 1) / tiers, .95);
     const bumps = Math.max(3, Math.round(w / 22));
-    x.save(); x.beginPath(); x.moveTo(cx, y0);
-    x.quadraticCurveTo(cx - w * .35, y0 + (y1 - y0) * .55, cx - w, y1);
-    for (let j = 0; j < bumps; j++) { const xa = cx - w + 2 * w * j / bumps, xb = cx - w + 2 * w * (j + 1) / bumps; x.quadraticCurveTo((xa + xb) / 2, y1 + 15, xb, y1); }
-    x.quadraticCurveTo(cx + w * .35, y0 + (y1 - y0) * .55, cx, y0); x.closePath();
+    const P = new Path2D(); P.moveTo(cx, y0);
+    P.quadraticCurveTo(cx - w * .35, y0 + (y1 - y0) * .55, cx - w, y1);
+    for (let j = 0; j < bumps; j++) { const xa = cx - w + 2 * w * j / bumps, xb = cx - w + 2 * w * (j + 1) / bumps; P.quadraticCurveTo((xa + xb) / 2, y1 + 15, xb, y1); }
+    P.quadraticCurveTo(cx + w * .35, y0 + (y1 - y0) * .55, cx, y0); P.closePath();
     const g = x.createLinearGradient(cx - w, 0, cx + w, 0); g.addColorStop(0, shade(tl, 14)); g.addColorStop(.45, tl); g.addColorStop(1, td);
-    x.fillStyle = g; x.fill(); x.clip();
+    x.save(); x.fillStyle = g; x.fill(P); x.clip(P);
     const sg = x.createLinearGradient(0, y0, 0, y0 + 46); sg.addColorStop(0, 'rgba(0,0,0,.42)'); sg.addColorStop(1, 'rgba(0,0,0,0)');
     x.fillStyle = sg; x.fillRect(cx - w - 10, y0, 2 * w + 20, 46);
     x.lineWidth = 1.6; x.lineCap = 'round';
@@ -584,17 +584,24 @@ function bigTree(x, th, rnd) {
       x.strokeStyle = rnd() < .5 ? 'rgba(255,255,255,.09)' : 'rgba(0,0,0,.14)';
       x.beginPath(); x.moveTo(px, py); x.lineTo(px + dir * (4 + rnd() * 6), py + 5 + rnd() * 5); x.stroke();
     }
+    // the garland: drapes across the part of this tier you can see (below the skirt of the tier above), its ends
+    // tucked exactly into the branch edges. Drawn inside the tier's outline, so it can never poke out
+    const vs = i ? top + (base - top) * (i / tiers) + 14 : y0 + (y1 - y0) * .25, band = y1 - vs;
+    const tilt = (i % 2 ? 1 : -1) * band * .05, ay = vs + band * .2 - tilt, by = vs + band * .2 + tilt, my = vs + band * 1.3;
+    const ax = cx - w - 14, bx = cx + w + 14; // well past the edges: the tier's outline trims it exactly where the branches end
+    x.strokeStyle = th.candy ? '#ffffff' : '#ffd166'; x.lineWidth = 2.2; x.setLineDash([1.5, 3.5]);
+    x.beginPath(); x.moveTo(ax, ay); x.quadraticCurveTo(cx, my, bx, by); x.stroke(); x.setLineDash([]);
     x.restore();
     if (th.snowTree) {
       x.fillStyle = th.ice ? '#f0fbff' : '#eef5ff';
       for (let j = 0; j < bumps; j++) { const xm = cx - w + 2 * w * (j + .5) / bumps; ell(x, xm, y1 + 6, w / bumps * .55, 4.2); x.fill(); }
     }
-    const gy = y1 - (y1 - y0) * .35, ax = cx - w * .78, bx = cx + w * .78, ay = gy - 8, by = gy - 22, my = gy + 22;
-    x.strokeStyle = th.candy ? '#ffffff' : '#ffd166'; x.lineWidth = 2.2; x.setLineDash([1.5, 3.5]);
-    x.beginPath(); x.moveTo(ax, ay); x.quadraticCurveTo(cx, my, bx, by); x.stroke(); x.setLineDash([]);
-    const n = Math.max(3, Math.round(w / 30));
+    // the lights hang along the garland, evenly, and only where it's on the branches you can see
+    const M = x.getTransform(), onTree = (px, py) => { const p = M.transformPoint({ x: px, y: py }); return x.isPointInPath(P, p.x, p.y); };
+    const n = Math.max(4, Math.round(w / 22));
     for (let j = 1; j < n; j++) {
       const t = j / n, lx = (1 - t) ** 2 * ax + 2 * (1 - t) * t * cx + t * t * bx, ly = (1 - t) ** 2 * ay + 2 * (1 - t) * t * my + t * t * by;
+      if (ly < vs + 4 || !onTree(lx - 9, ly + 6) || !onTree(lx + 9, ly + 6)) continue;
       const c = BB.LIGHTS[(j + i) % BB.LIGHTS.length];
       x.fillStyle = '#2a2a2a'; x.fillRect(lx - 1.5, ly, 3, 3); x.fillStyle = shade(c, -30); ell(x, lx, ly + 6, 2.6, 3.6); x.fill();
       lights.push({ x: lx, y: ly + 6, c, p: rnd() * TAU, s: 1.2 + rnd() * 2.2 });

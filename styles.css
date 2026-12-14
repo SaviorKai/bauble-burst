@@ -358,12 +358,12 @@ body:not(.wide) .hud{display:flex;align-items:center;gap:10px;width:100%;height:
 .daily .where{min-height:2.6em;max-width:360px;margin:6px auto 2px;font-size:13.5px;line-height:1.4;color:var(--muted)}
 .daily .where.in{color:#e8ecff;animation:popin .5s .5s both}
 .daily .where b{color:#c8ffd9}
-.wk .wi,.wk .wg{position:relative;display:grid;place-items:center;width:30px;height:30px}
+.wk .wi,.wk .wkg{position:relative;display:grid;place-items:center;width:30px;height:30px}
 .wk .wi img{width:28px;height:28px;object-fit:contain}
 .wk .wi svg{width:24px;height:24px}
-.wk .wg svg{width:32px;height:32px}
+.wk .wkg svg{width:32px;height:32px}
 .wk em{position:absolute;right:-7px;bottom:-5px;font-style:normal;font-size:10px;font-weight:700;color:#ffe08a;text-shadow:0 1px 2px #000}
-.wk.now .wi,.wk.now .wg{animation:giftWiggle 2.4s ease-in-out infinite}
+.wk.now .wi,.wk.now .wkg{animation:giftWiggle 2.4s ease-in-out infinite}
 .wk i{display:grid;place-items:center;height:30px}
 /* keepsakes on the tree: a little smaller than the door ornaments; golden ones are drawn in gold already */
 .orn.keep{width:11%}
@@ -1206,50 +1206,149 @@ body:not(.wide) #board{margin-block:auto}
 .lose-row .rescue em{padding:1px 7px;font-size:14px;background:rgba(255,209,102,.12)}
 .lose-row .rescue em .coin-ic{width:15px;height:15px}
 .bcard .rs-need{margin:8px 0 0}
-/* ---- Workshop: one kind at a time (tabs), a big live preview of what you picked, then big picture tiles ---- */
-.hub .shop.ws2{display:flex;flex-direction:column;min-height:100%}
-.wtabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:12px 0 0;padding:4px;border-radius:999px;background:rgba(0,0,0,.28);border:1.5px solid rgba(255,255,255,.1)}
-.wtab{position:relative;min-height:38px;border:0;border-radius:999px;background:none;color:var(--muted);font:inherit;font-size:15px;font-weight:600;cursor:pointer;transition:background .2s,color .2s}
-.wtab.on{background:linear-gradient(#ffe08a,#f2b43a);color:#3a2200;box-shadow:0 2px 10px rgba(255,190,70,.35)}
-.wtab .tb-dot{top:5px;right:8px;width:8px;height:8px}
-.wstage{position:relative;flex:1 1 auto;display:flex;flex-direction:column;min-height:190px;margin-top:10px;border-radius:20px;overflow:hidden;border:2px solid color-mix(in srgb,var(--hc) 45%,transparent);background:radial-gradient(110% 80% at 50% 35%,color-mix(in srgb,var(--hc) 22%,#1c2c66),#0a1230 80%)}
-.wstage.nope{animation:nope .4s}
-.ws-art{position:relative;flex:1 1 auto;min-height:100px}
-.ws-art>img{position:absolute;inset:10px;width:calc(100% - 20px);height:calc(100% - 20px);object-fit:contain;animation:hcBob 2.8s ease-in-out infinite;filter:drop-shadow(0 10px 18px rgba(0,0,0,.45))}
-.wstage.locked .ws-art>img{filter:saturate(.55) brightness(.85) drop-shadow(0 10px 18px rgba(0,0,0,.45))}
-.ws-cv{position:absolute;inset:0;width:100%;height:100%;display:block}
-.ws-info{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 12px;padding:10px 14px 12px;background:rgba(4,8,26,.6);border-top:1.5px solid rgba(255,255,255,.08)}
-.ws-info .wd-txt b{font-size:19px}
-.ws-info .wd-txt>span{font-size:13.5px}
-.ws-info .btn{padding:8px 14px}
-.wg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
-.hub .wg .wt{padding:7px 4px 6px;gap:3px}
-.hub .wg .wt .wt-art{max-width:none;width:100%;aspect-ratio:11/8;height:auto;border-radius:12px}
-.hub .wg .wt.helper .wt-art{max-width:62px;aspect-ratio:1;border-radius:50%}
-.hub .wg .wt b{font-size:12px;-webkit-line-clamp:1;line-clamp:1}
-.hub .ws2 .w-more{margin-top:10px}
-@media (max-width:979px){.hub .ws2 .shop-head{padding-right:46px;justify-content:flex-start}}
-@media (max-width:979px) and (max-height:760px){.wtabs{margin-top:8px}.wtab{min-height:34px;font-size:14px}.wstage{margin-top:8px;min-height:160px}.wg{gap:6px;margin-top:8px}.hub .wg .wt b{display:none}.hub .wg .wt{padding:5px 3px}.ws-info{padding:8px 12px 10px}.ws-info .wd-txt b{font-size:17px}}
-@media (max-width:979px) and (max-height:640px){.wstage{min-height:140px}.ws-info .wd-txt>span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12.5px}.hub .wg .wt .wt-art{aspect-ratio:11/6.5}.hub .wg .wt.helper .wt-art{max-width:46px}.ws-art{min-height:80px}}
-@media (max-width:360px){.wtab{font-size:13px}.ws-info .btn{padding:6px 10px}}
-@media (min-width:980px){
-  .hub .shop.ws2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);grid-template-rows:auto auto auto 1fr;column-gap:24px;align-content:stretch;min-height:min(640px,100svh - 56px)}
-  .hub .shop.ws2>.shop-head{grid-column:1/-1;grid-row:1}
-  .hub .shop.ws2>.wtabs{grid-column:1;grid-row:2;margin-top:14px}
-  .hub .shop.ws2>.wg{grid-column:1;grid-row:3;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
-  .hub .shop.ws2>.w-more{grid-column:1;grid-row:4;align-self:end}
-  .hub .shop.ws2>.wstage{grid-column:2;grid-row:2/5;margin-top:14px;min-height:360px}
-  .hub .wg .wt.helper .wt-art{max-width:78px}
-  .ws-info{grid-template-columns:1fr;text-align:center;justify-items:center;padding:14px 18px 18px}
-  .ws-info .wd-txt b{font-size:22px}.ws-info .wd-txt>span{font-size:14.5px;margin-top:4px}
-}
 @keyframes hcBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4%)}}
-@media (min-width:980px){
-  .hub .shop.ws2{min-height:0;grid-template-rows:auto auto auto auto 1fr}
-  .hub .shop.ws2>.w-more{align-self:start;margin-top:14px}
-  .hub .shop.ws2>.wstage{grid-row:2/6;min-height:400px}
-  .hub .wg .wt .wt-art{aspect-ratio:1/.82}
-  .hub .wg .wt.helper .wt-art{max-width:92px;aspect-ratio:1}
-  .hub .wg .wt{padding:9px 6px 8px}
-  .hub .wg .wt b{font-size:13.5px}
+/* ==== the customiser: Workshop, decorating the tree and making a bauble all work the same way ====
+   a big preview, a row of choices per part (swipe along each), and one bar at the bottom */
+.hub-pane>.sheet.cz{flex:1 1 auto;min-height:0;height:auto;display:flex;flex-direction:column;width:min(520px,100%);max-width:none;margin:0 auto;text-align:left}
+.cz>.shop-head,.cz>.tree-head{flex:none;justify-content:flex-start;gap:10px}
+.cz>.shop-head h2,.cz>.tree-head h2{flex:1;text-align:left;margin:0}
+.cz-stage{position:relative;flex:1 1 auto;min-height:110px;margin-top:10px;border-radius:20px;overflow:hidden;border:2px solid color-mix(in srgb,var(--hc,#ffd166) 40%,transparent);background:radial-gradient(110% 85% at 50% 38%,color-mix(in srgb,var(--hc,#ffd166) 20%,#1c2c66),#0a1230 82%)}
+.cz-stage.glowup{animation:glowUp .9s ease-out}
+.cz-stage .ws-cv{position:absolute;inset:0;width:100%;height:100%}
+.cz-big{position:absolute;inset:12px;width:calc(100% - 24px);height:calc(100% - 24px);object-fit:contain;animation:hcBob 2.8s ease-in-out infinite;filter:drop-shadow(0 10px 18px rgba(0,0,0,.45))}
+.cz-stage.tree{border:0;background:none;border-radius:0;overflow:visible}
+.cz-stage.tree .tree-box{position:absolute;top:0;bottom:0;left:50%;transform:translateX(-50%);width:auto!important;height:100%;max-width:100%;margin:0}
+.cz-stage.mk .mk-stage{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px}
+.cz-stage.mk .mk-b{width:auto;height:max(60px,calc(100% - 64px));max-height:230px}
+.cz-stage.mk .mk-name{min-height:0;margin-top:6px}
+.cz-rows{flex:0 1 auto;min-height:0;overflow:hidden auto;display:flex;flex-direction:column;gap:4px;margin-top:10px;scrollbar-width:none}
+.cz-rows::-webkit-scrollbar{display:none}
+.cz-row{display:grid;grid-template-columns:62px minmax(0,1fr);align-items:center;gap:6px}
+.cz-l{font-size:13px;font-weight:700;line-height:1.15;color:var(--muted)}
+.cz-l small{display:block;font-size:10.5px;font-weight:600;opacity:.8}
+.cz-strip{display:flex;gap:7px;overflow:auto hidden;padding:4px 2px;scroll-snap-type:x proximity;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.cz-strip::-webkit-scrollbar{display:none}
+.cz-strip.more-r{-webkit-mask:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 36px),transparent)}
+.cz-strip.more-l{-webkit-mask:linear-gradient(90deg,transparent,#000 30px);mask:linear-gradient(90deg,transparent,#000 30px)}
+.cz-strip.more-l.more-r{-webkit-mask:linear-gradient(90deg,transparent,#000 30px,#000 calc(100% - 36px),transparent);mask:linear-gradient(90deg,transparent,#000 30px,#000 calc(100% - 36px),transparent)}
+.cz-t{position:relative;flex:none;display:grid;place-items:center;width:66px;height:66px;padding:5px;border-radius:16px;border:2px solid rgba(255,255,255,.1);background:rgba(255,255,255,.06);color:inherit;font:inherit;cursor:pointer;scroll-snap-align:center;touch-action:manipulation;transition:transform .2s cubic-bezier(.3,1.6,.5,1),border-color .2s,background .2s}
+.cz-t:active{transform:scale(.92)}
+@media (hover:hover){.cz-t:hover{background:rgba(255,255,255,.12)}}
+.cz-t.sel{border-color:#ffd166;background:rgba(255,209,102,.16);box-shadow:0 0 14px rgba(255,200,90,.35)}
+.cz-t.just{animation:justGot .9s cubic-bezier(.2,1.4,.4,1)}
+.cz-t.r::before{content:"";position:absolute;top:6px;left:6px;width:7px;height:7px;border-radius:1.5px;background:var(--rc);transform:rotate(45deg);z-index:1}
+.cz-a{display:grid;place-items:center;width:100%;height:100%;pointer-events:none}
+.cz-a>img,.cz-a>svg{max-width:100%;max-height:100%;width:auto;height:auto;overflow:visible}
+.cz-a>svg{width:100%;height:100%}
+.cz-t.locked .cz-a{opacity:.62}
+.cz-t.helper .cz-a>img{width:100%;height:100%;object-fit:contain}
+.cz-t.trail .cz-a>img,.cz-t.skin .cz-a>img{width:100%;height:100%;object-fit:contain}
+.cz-t.zoom .cz-a>svg{border-radius:10px;overflow:hidden}
+.cz-p{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);display:inline-flex;align-items:center;gap:2px;padding:1px 6px;border-radius:999px;background:#1a1036;box-shadow:0 0 0 1.5px rgba(255,209,102,.45);font-size:11px;font-weight:700;color:#ffe08a;white-space:nowrap;z-index:1}
+.cz-p .coin-ic{width:12px;height:12px}.cz-p svg{width:11px;height:11px}
+.cz-on{position:absolute;top:-6px;right:-6px;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#3ddc84;color:#062a14;font-size:12px;font-weight:800;box-shadow:0 0 0 2px #0b1230;z-index:1}
+.cz-sep{flex:none;width:2px;margin:8px 3px;border-radius:2px;background:rgba(255,255,255,.14)}
+.cz-t.ink .sw{width:36px;height:36px;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(255,255,255,.4),0 3px 6px rgba(0,0,0,.35)}
+.cz-t.fin{width:auto;min-width:66px;padding:5px 10px}.fin-t{font-size:13px;font-weight:700}
+.cz-bar{flex:none;display:flex;align-items:center;gap:8px;min-height:62px;margin-top:10px;padding:8px 8px 8px 14px;border-radius:18px;background:rgba(0,0,0,.32);box-shadow:inset 0 0 0 1.5px rgba(255,209,102,.25)}
+.cz-bar.nope{animation:nope .4s}
+.cz-bt{flex:1;min-width:0}
+.cz-bt b{display:block;font-size:16px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cz-bt small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12.5px;line-height:1.3;color:var(--muted)}
+.cz-bar .btn{flex:none;min-height:46px;padding:6px 14px;font-size:16px}
+.cz-bar .btn .coin-ic{width:20px;height:20px}
+.cz-bar .hc-on{flex:none}
+.cz-bar.mk-go{padding:8px}.cz-bar.mk-go .btn{flex:1 1 0;min-height:50px}.cz-bar.mk-go .btn.primary{flex-grow:1.4;font-size:19px}
+.back-b{flex:none;font-size:28px;line-height:1;padding-bottom:3px}
+/* My Tree: the tree, what's left to hang, and the two things to do with it */
+.tree-act{display:grid;grid-template-columns:1fr 1.5fr;gap:8px;width:100%;margin-top:8px}
+.tree-act .btn{min-height:50px;margin:0;justify-content:center;gap:8px;font-size:16px}
+.tree-act .btn svg{width:20px;height:20px}.tree-act .send-b svg{width:28px;height:28px}
+.tree-act .send-b{padding:6px 10px}
+.hub .maker.msg,.hub .maker.sent{display:flex;flex-direction:column;width:min(460px,100%);height:auto;margin:0 auto}
+.hub .maker.msg .mk-stage{flex-direction:row;gap:14px;justify-content:center;margin-top:8px}.hub .maker.msg .mk-b{width:64px;height:auto}.hub .maker.msg .mk-name{min-height:0;text-align:left}
+@media (max-width:979px){
+  .hub .cz>.shop-head,.hub .cz>.tree-head,.hub .maker>.tree-head,.hub .mytree>.tree-head{padding-right:50px}
+  .hub-pane:has(>.sheet.cz){padding-bottom:10px}
 }
+@media (max-width:979px) and (max-height:700px){.cz-t{width:56px;height:56px;border-radius:14px}.cz-t.fin{min-width:56px}.cz-bar{min-height:54px;margin-top:8px}.cz-rows{margin-top:8px;gap:2px}.cz-stage{margin-top:8px}.cz-bt small{-webkit-line-clamp:1}.tree-act .btn{min-height:44px}}
+@media (max-width:979px) and (max-height:600px){.cz-t{width:50px;height:50px}.cz-row{grid-template-columns:52px minmax(0,1fr)}.cz-l{font-size:12px}.cz-stage{min-height:90px}}
+@media (max-width:360px){.cz-row{grid-template-columns:50px minmax(0,1fr)}.cz-l{font-size:12px}.cz-bar .btn{padding:6px 10px;font-size:15px}}
+@media (min-width:980px){
+  .hub-pane>.sheet.cz{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"head head" "stage rows" "stage bar";column-gap:26px;width:min(900px,100%);height:min(620px,100svh - 56px);flex:none;margin:auto;padding:24px 28px;background:var(--panel);border:2px solid color-mix(in srgb,var(--accent) 55%,transparent);border-radius:26px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+  .hub .sheet.cz>.shop-head,.hub .sheet.cz>.tree-head{grid-area:head;margin-bottom:6px}
+  .hub .sheet.cz>.shop-head h2,.hub .sheet.cz>.tree-head h2{font-size:34px}
+  .hub .sheet.cz>.cz-stage{grid-area:stage;margin-top:6px}
+  .hub .sheet.cz>.cz-rows{grid-area:rows;align-self:start;max-height:100%;margin-top:6px;gap:8px}
+  .hub .sheet.cz>.cz-bar{grid-area:bar;align-self:end}
+  .hub .sheet.cz>.sub{display:none}
+  .cz-t{width:72px;height:72px}
+  .cz-row{grid-template-columns:70px minmax(0,1fr)}
+  .hub .mytree.cz{max-width:none}
+  .hub .mytree.cz>*{grid-column:auto}
+}
+.hub .maker .tree-head .wallet{position:static;flex:none}
+.cz-stage{container-type:size}
+@container (max-height:150px){.mk-name{display:none}.cz-stage.mk .mk-b{height:calc(100% - 8px)}}
+.tree-act .send-b span{white-space:nowrap}
+.hub .maker.msg .mk-quick{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;padding:2px}
+.hub .maker.msg .mk-quick::-webkit-scrollbar{display:none}.hub .maker.msg .mk-quick button{flex:none}
+@media (max-width:979px) and (max-height:700px){.hub .maker.msg .mk-stage{margin-top:2px}.hub .maker.msg .mk-b{width:48px}.hub .maker.msg .rare{display:none}.hub .maker.msg .mk-form{gap:8px;margin-top:8px}.hub .maker.msg textarea{height:64px}.hub .maker.msg .mk-quick{margin:8px 0 10px}}
+@media (min-width:980px){
+  /* each piece on its own row, the tree beside them all: so the tree's height never squeezes the "To hang" box */
+  .hub .mytree:not(.cz){grid-template-rows:minmax(0,1fr) auto auto auto auto auto minmax(0,1fr)}
+  .hub .mytree:not(.cz)>.tree-head{grid-row:2}.hub .mytree:not(.cz)>.sub{grid-row:3}.hub .mytree:not(.cz)>.orn-cap{grid-row:4}
+  .hub .mytree:not(.cz)>.orn-box{grid-row:5}.hub .mytree:not(.cz)>.tree-act,.hub .mytree:not(.cz)>.thanks{grid-row:6}
+  .hub .mytree:not(.cz)>.tree-box{grid-row:1/-1}
+  .hub .mytree .tree-act{align-self:start;margin-top:12px}
+  .hub .maker.msg{display:grid;grid-template-columns:220px minmax(0,1fr);grid-template-areas:"head head" "stage side";column-gap:26px;align-items:center;width:min(820px,100%);margin:auto;padding:26px 30px;background:var(--panel);border:2px solid color-mix(in srgb,var(--accent) 55%,transparent);border-radius:26px}
+  .hub .maker.msg>.tree-head{grid-area:head}.hub .maker.msg>.mk-stage{grid-area:stage;flex-direction:column;background:none}.hub .maker.msg>.mk-side{grid-area:side;height:auto}
+  .hub .maker.msg .mk-b{width:170px}.hub .maker.msg .mk-name{text-align:center}
+  .hub .maker.msg .mk-quick{flex-wrap:wrap;justify-content:flex-start}
+  .hub .maker.sent{margin:auto;padding:26px 30px;background:var(--panel);border:2px solid color-mix(in srgb,var(--accent) 55%,transparent);border-radius:26px}
+}
+@media (max-width:979px) and (max-height:600px){.hub .maker.msg>.mk-stage{display:none}}
+/* the daily present, opened: each prize on its own, with what it is and where it goes */
+.gift-big .reward{min-width:0;width:max-content;max-width:min(330px,88vw);padding:10px 12px 12px}
+.rw-h{display:block;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.7;margin-bottom:6px}
+.rw{display:flex;justify-content:center;align-items:flex-start;gap:6px}
+.rw-i{display:flex;flex-direction:column;align-items:center;width:88px;animation:pzIn .55s cubic-bezier(.2,1.6,.4,1) both}
+.rw-i:nth-child(2){animation-delay:.14s}.rw-i:nth-child(3){animation-delay:.28s}.rw-i:nth-child(4){animation-delay:.42s}
+.rw-i .pz{width:58px;height:58px;animation:none}
+.rw-i .pz.keep{width:58px;height:62px}
+.rw-i b{display:block;margin-top:4px;font-size:14px;line-height:1.15}
+.rw-i small{display:block;margin-top:1px;font-size:11.5px;line-height:1.2;opacity:.75}
+.daily .where:empty{min-height:0;margin:0}
+/* the "To hang" strip scrolls sideways, so give its glow and lift room inside it instead of clipping them */
+.hub .tray{padding:9px 9px 11px;margin:-1px -9px -6px;scroll-padding-inline:9px}
+/* opened: the prizes take the present's place in the card (nothing laid over the text), the box fades behind them */
+.gift-big.open{display:grid;place-items:center;width:min(340px,100%);height:auto;min-height:170px;cursor:default;animation:none}
+.gift-big.open>svg{position:absolute;left:50%;top:50%;width:170px;height:170px;margin:-85px 0 0 -85px;opacity:.18;transition:opacity .5s .35s}
+.gift-big.open .reward{position:relative;left:auto;top:auto;transform:scale(.3);animation:rwPop .6s .1s cubic-bezier(.2,1.5,.4,1) forwards}
+@keyframes rwPop{to{transform:none;opacity:1}}
+.rw-i{width:92px}
+/* the week: every day the same size, its picture centred the same way, the label on one line */
+.wk{min-width:0;padding:6px 0 5px}
+.wk .wi,.wk .wkg,.wk>i{width:30px;height:30px;display:grid;place-items:center;margin:0 auto}
+.wk .wkg svg{width:27px;height:27px}
+.wk small{white-space:nowrap;line-height:1.2}
+.wk.gold{background:linear-gradient(180deg,rgba(255,214,90,.28),rgba(255,214,90,.1))}
+@media (max-width:360px){.week{gap:4px}.wk small{font-size:9.5px}}
+.gift-big.open{width:100%}
+.gift-big.open .reward{width:100%;max-width:340px;box-sizing:border-box;padding:10px 8px 12px}
+.rw{gap:4px}.rw-i{flex:1 1 0;min-width:0;width:auto}
+@media (max-width:360px){.rw-i b{font-size:13px}.rw-i .pz{width:50px;height:50px}}
+/* the "new" count sits on the corner of Send a bauble, like the tab badges, so the label always fits */
+.tree-act .send-b{position:relative;overflow:visible}
+.tree-act .sb-new{position:absolute;top:-9px;right:-6px;padding:1px 8px;font-size:11.5px;line-height:18px;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.mk-go .btn{white-space:nowrap}
+.tree-act .btn svg{flex:none}
+.hub .mytree .orn-cap:empty{display:none}
+/* tiles size themselves to the screen: however many rows a customiser has, they all fit without scrolling */
+.cz-rows{--t:66px}
+.cz-rows .cz-t{width:var(--t);height:var(--t)}.cz-rows .cz-t.fin{width:auto;min-width:var(--t)}
+.cz-t.ink .sw{width:min(36px,62%);height:auto;aspect-ratio:1}
+@media (max-width:979px){.cz-rows{--t:clamp(42px,calc((100svh - 360px) / var(--rows,3) - 10px),66px)}}
+@media (max-width:979px) and (max-height:600px){.cz-rows{--t:clamp(42px,calc((100svh - 318px) / var(--rows,3) - 8px),56px)}.cz-stage{min-height:64px}.cz-strip{padding:3px 2px}}
+@media (min-width:980px){.cz-rows{--t:clamp(50px,calc((min(620px,100svh - 56px) - 230px) / var(--rows,3) - 16px),72px)}}
+
