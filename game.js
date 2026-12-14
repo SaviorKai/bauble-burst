@@ -1677,7 +1677,8 @@ function showMaker(o = {}) {
 }
 function drawMaker(fresh) { treeView = 'make'; showHub('tree', { quiet: 1, fresh }); }
 function paintMaker(pop) { drawMaker(); if (pop) { const b = $('#mkB'); if (b) restart(b, 'pop'); } }
-const MKROWS = [['s', 'Shape'], ['c', 'Colour'], ['p', 'Pattern'], ['t', 'Cap'], ['x', 'Extras']];
+// one row for each choice. Finish and the pattern's colour are small rows of their own, right under what they change
+const MKROWS = [['s', 'Shape'], ['c', 'Colour'], ['f', 'Finish', 1], ['p', 'Pattern'], ['i', 'Pattern colour', 1], ['t', 'Cap'], ['x', 'Extras']];
 function makerHTML() {
   const back = (act, l) => `<button class="iconbtn back-b" data-act="${act}" aria-label="${l}" title="${l}">‹</button>`;
   const stage = `<div class="mk-stage"><div class="mk-b" id="mkB">${BM.svg(bm.sp)}</div><div class="mk-name" id="mkName"><b>${esc(BM.nameOf(bm.sp))}</b>${rareTag(BM.rarity(bm.sp))}</div></div>`;
@@ -1704,16 +1705,17 @@ function makerHTML() {
   const hat = { a: 'Santa Hat', c: 'Crown' }[bm.sp.x];
   const tileOf = (k, p, art, cls = '') => { const own = ownPart(k, p.id); return czTile({ act: 'mkpick', kind: k, id: p.id, art, cls: `${cls} ${p.rar ? 'r' : ''}`, style: `--rc:${BM.RARE[p.rar].c}`, name: `${p.n}${p.rar ? ', ' + BM.RARE[p.rar].n : ''}${!own && p.door ? `, free when you win door ${p.door}` : ''}`, price: p.price, own, sel: bm.sp[k] === p.id, lock: !own && p.door && !S.st[p.door] ? `${IC.lock}Door ${p.door}` : '' }); };
   const order = (k, list) => [...list.filter(p => ownPart(k, p.id)), ...list.filter(p => !ownPart(k, p.id)).sort((a, b) => (a.door || 99) - (b.door || 99) || a.price - b.price)];
-  const rows = MKROWS.map(([k, l]) => {
-    const K = BM.KINDS.find(q => q.k === k), M = BM.KINDS.find(q => q.on === k);
-    const pre = M ? order(M.k, M.list).map(p => tileOf(M.k, p, M.k === 'i' ? `<span class="sw" style="background:${p.rain ? `conic-gradient(${[...BM.RAIN, BM.RAIN[0]].join()})` : p.ink}"></span>` : `<span class="fin-t">${esc(p.n)}</span>`, M.k === 'i' ? 'ink' : 'fin')).join('') + '<i class="cz-sep" aria-hidden="true"></i>' : '';
-    return czRow('m' + k, k === 't' && hat ? `${l}<small>under the hat</small>` : l, pre + order(k, K.list).map(p => tileOf(k, p, partArt(bm.sp, k, p.id), k === 't' ? 'zoom' : '')).join(''));
+  const art = (k, p) => k === 'i' ? `<span class="sw" style="background:${p.rain ? `conic-gradient(${[...BM.RAIN, BM.RAIN[0]].join()})` : p.ink}"></span>`
+    : k === 'f' ? `<span class="fin-t">${esc(p.n)}</span>` : partArt(bm.sp, k, p.id);
+  const rows = MKROWS.map(([k, l, slim]) => {
+    const K = BM.KINDS.find(q => q.k === k), cls = { i: 'ink', f: 'fin', t: 'zoom' }[k] || '';
+    return czRow('m' + k, k === 't' && hat ? `${l}<small>under the hat</small>` : l, order(k, K.list).map(p => tileOf(k, p, art(k, p), cls)).join(''), slim ? 'slim' : '');
   }).join('');
   const lk = lockedParts();
   const bar = lk.length ? czBar({ locked: lk.map(q => ({ name: q.p.n, price: q.p.price })), blurb: 'Unlock to send it', buy: 'mkbuy', undo: 'mkown' })
     : `<div class="cz-bar mk-go"><button class="btn mk-dice" data-act="mkdice" aria-label="Surprise me: mix a bauble from your parts">🎲<span>Surprise</span></button><button class="btn primary" data-act="mkmsg">Next</button></div>`;
   return `<div class="sheet cz maker build"><div class="tree-head">${back('mkexit', 'Back to my tree')}<h2>Make a bauble</h2><span class="wallet" id="wallet" aria-label="${S.coins} Jingle Coins">${IC.coin}<b>${fmt(S.coins)}</b></span></div>
-    <div class="cz-stage mk">${stage}</div><div class="cz-rows" style="--rows:${MKROWS.length}">${rows}</div>${bar}</div>`;
+    <div class="cz-stage mk">${stage}</div><div class="cz-rows" style="--rows:${MKROWS.reduce((t, r) => t + (r[2] ? .62 : 1), 0).toFixed(2)}">${rows}</div>${bar}</div>`;
 }
 function makerNote() { const l = $('#mkLeft'); if (l) l.textContent = bm.m.length > BM.LIM.m - 40 ? `${BM.LIM.m - bm.m.length} left` : ''; }
 function makerPick(k, id) {
@@ -1866,6 +1868,15 @@ function moreHint(el) {
   const r = h && el.scrollLeft < sw - 4, l = h && el.scrollLeft > 4, d = sh > 4 && el.scrollTop < sh - 4 && getComputedStyle(el).overflowY !== 'hidden';
   el.classList.toggle('more-l', l); el.classList.toggle('more-r', r); el.classList.toggle('more-d', d);
   if (el.classList.contains('cz-strip')) el.parentElement.classList.toggle('more-r', r);
+  if (el.classList.contains('hub-pane')) paneMore(el, d);
+}
+// the panel's "more below" fade sits on the menu itself, flush with the panel's sides and bottom
+function paneMore(p, on) {
+  const hub = p.parentElement; if (!hub || !hub.classList.contains('hub')) return;
+  let m = hub.querySelector(':scope>.pane-more');
+  if (!m) { if (!on) return; m = document.createElement('div'); m.className = 'pane-more'; m.setAttribute('aria-hidden', 'true'); hub.appendChild(m); }
+  m.style.left = p.offsetLeft + 'px'; m.style.width = p.offsetWidth + 'px'; m.style.top = (p.offsetTop + p.offsetHeight) + 'px';
+  m.classList.toggle('on', on);
 }
 const moreAll = () => ov.querySelectorAll(MORE_SEL).forEach(moreHint);
 document.addEventListener('scroll', e => moreHint(e.target), true);
@@ -2209,10 +2220,10 @@ function snowSVG(id) {
   if (id === 'sDeep') return caps;
   return caps + `<g class="fall" fill="#fff">${Array.from({ length: 24 }, (_, i) => `<circle cx="${(i * 37 + 11) % 290 + 5}" cy="${(i * 53) % 360}" r="${(1.2 + i % 3 * .5).toFixed(1)}" style="animation-delay:${(-i * .61 % 9).toFixed(2)}s;animation-duration:${(7 + i % 5).toFixed(1)}s"/>`).join('')}</g>`;
 }
-function treeSVG(dec = curDecor()) {
+function treeSVG(dec = curDecor(), noRoom) {
   const lights = TREE_LIGHTS;
   const L = DECOR[dec.lights] || DECOR.lMulti, lc = L.cols, lr = L.big ? 4 : 3.2;
-  return `<svg class="tree-bg" viewBox="0 0 300 380" aria-hidden="true">${roomSVG(dec.room)}
+  return `<svg class="tree-bg" viewBox="0 0 300 380" aria-hidden="true">${noRoom ? '' : roomSVG(dec.room)}
     <defs><linearGradient id="tg" x1="0" x2="1"><stop offset="0" stop-color="#1b6a3a"/><stop offset=".55" stop-color="#2b8f50"/><stop offset="1" stop-color="#145028"/></linearGradient>
       <radialGradient id="tglow"><stop offset="0" stop-color="#ffd98a" stop-opacity=".35"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient></defs>
     <circle cx="150" cy="200" r="190" fill="url(#tglow)"/>
@@ -2254,11 +2265,11 @@ function treeHTML(opt = {}) {
   const nw = newParts();
   return `<div class="sheet mytree ${decorOn ? 'decorating cz' : ''}">${head}
     ${decorOn ? '' : `<p class="sub">${`<b>${have}</b> of 25 ornaments${gold ? ` · <b class="gld">${gold} golden</b>` : ''}${nk ? ` · <b>${nk}</b> keepsake${nk > 1 ? 's' : ''}` : ''}${ng ? ` · <b>${ng}</b> from friends` : ''}`}</p>`}
-    ${decorOn ? '<div class="cz-stage tree">' : ''}<div class="tree-box ${treeFull() ? 'full' : ''}" id="treeBox">${treeSVG()}${items.join('')}</div>${decorOn ? '</div><div class="dz-gap"></div>' : ''}
+    ${decorOn ? `<div class="cz-stage tree"><svg class="dz-room" viewBox="0 0 300 380" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${roomSVG(curDecor().room).replace(/ rx="18"/g, '')}</svg>` : ''}<div class="tree-box ${treeFull() ? 'full' : ''}" id="treeBox">${treeSVG(undefined, decorOn)}${items.join('')}</div>${decorOn ? '</div>' : ''}
     ${decorOn ? decorTray() : `<p class="orn-cap" aria-live="polite">${cap}</p>
     ${un.length ? `<div class="orn-box" id="ornBox"><div class="ob-h"><b>To hang</b><span class="ob-n">${un.length}</span><button class="linkbtn" data-act="autohang">Hang them for me</button></div><div class="tray">${tray}</div></div>` : ''}
     ${thanks ? `<div class="row thanks"><button class="btn primary" data-act="door" data-n="${nextDoor()}">${IC.play}Play door ${nextDoor()}</button><button class="btn" data-act="maker" data-to="${esc(thanks.f)}">${thanks.f ? 'Send one back' : 'Make one to send'}</button></div>`
-      : `<div class="tree-act"><button class="btn" data-act="decor">${IC.brush}Decorate</button><button class="btn send-b" data-act="maker">${giftSVG()}<span>Send a bauble</span>${nw ? `<span class="sb-new">${nw} new</span>` : ''}</button></div>`}`}</div>`;
+      : `<div class="tree-act"><button class="btn primary" data-act="decor">${IC.brush}Decorate</button><button class="btn send-b" data-act="maker">${giftSVG()}<span>Send a bauble</span>${nw ? `<span class="sb-new">${nw} new</span>` : ''}</button></div>`}`}</div>`;
 }
 // decorating: a row of kinds, a row of things to try on the tree, and the one thing to do with whichever you tapped
 // the Decorate tiles are close-ups of the real tree, so each one looks like what you'll get
@@ -2269,12 +2280,12 @@ const decorArt = id => {
   const d = DECOR[id], c = d.cat;
   if (c === 'lights') return `<svg viewBox="98 186 104 104">${DTREE}<g class="${d.chase ? 'chase' : ''}">${TREE_LIGHTS.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${d.big ? 14 : 12}" fill="${d.cols[i % d.cols.length]}" opacity=".3"/><circle class="tl" cx="${x}" cy="${y}" r="${d.big ? 7.4 : 6.4}" fill="${d.cols[i % d.cols.length]}" style="animation-delay:${(d.chase ? i * .12 : i * .37 % 2.2).toFixed(2)}s"/>`).join('')}</g></svg>`;
   if (c === 'tinsel') return `<svg viewBox="98 186 104 104">${DTREE}<g clip-path="url(#dclip)">${garlandSVG(id).replace('stroke-width="1.6" opacity=".55"', 'stroke-width="3.4" opacity=".95"')}</g></svg>`;
-  if (c === 'snow') return `<svg viewBox="0 0 300 380">${DTREE}${snowSVG(id)}</svg>`;
+  if (c === 'snow') return `<svg viewBox="36 96 228 228">${DTREE}${snowSVG(id)}</svg>`;
   if (c === 'under') return `<svg viewBox="66 262 168 112">${DTREE}${underSVG(id)}</svg>`;
   // the room itself, with its ids renamed so they don't clash with the tree's (and the night's stars made big enough to see)
   let r = roomSVG(id).replace(/id="(\w+)"/g, 'id="$1t"').replace(/url\(#(\w+)\)/g, (m, a) => a === 'tglow' ? 'url(#tglow)' : `url(#${a}t)`);
   if (id === 'bNight') r = r.replace(/ r="(\d\.\d\d)"/g, (m, v) => ` r="${(v * 3.2).toFixed(1)}"`);
-  return `<svg viewBox="0 0 300 380">${r}</svg>`;
+  return `<svg viewBox="0 0 300 380" preserveAspectRatio="xMidYMid slice">${r.replace(/ rx="18"/g, '')}</svg>`;
 };
 let decorFocus = '';
 function decorTray() {
@@ -2589,10 +2600,10 @@ const shopSel = {};
 // A big preview on top, a row of choices for each part (swipe along it), and one bar at the bottom.
 // Try anything on; whatever's locked is unlocked all at once, or undone.
 const czScroll = {};
-function czRow(k, label, tiles) { return `<div class="cz-row"><span class="cz-l">${label}</span><div class="cz-strip" data-k="${k}">${tiles}</div></div>`; }
+function czRow(k, label, tiles, cls = '') { return `<div class="cz-row ${cls}"><span class="cz-l">${label}</span><div class="cz-strip" data-k="${k}">${tiles}</div></div>`; }
 function czTile(o) {
   return `<button class="cz-t ${o.cls || ''} ${o.sel ? 'sel' : ''} ${o.own ? '' : 'locked'} ${o.just ? 'just' : ''}" data-act="${o.act}" data-kind="${o.kind}" data-id="${o.id}" aria-pressed="${!!o.sel}" aria-label="${esc(o.name)}${o.own ? '' : `, ${o.price} coins`}" title="${esc(o.name)}" ${o.style ? `style="${o.style}"` : ''}>`
-    + `<span class="cz-a">${o.art}</span>${o.own ? '' : o.lock ? `<span class="cz-p door">${o.lock}</span>` : `<span class="cz-p">${IC.coin}${fmt(o.price)}</span>`}${o.on ? '<span class="cz-on" aria-hidden="true">✓</span>' : ''}</button>`;
+    + `<span class="cz-a">${o.art}</span>${o.own ? '' : o.lock ? `<span class="cz-p lockd">${o.lock}</span>` : `<span class="cz-p">${IC.coin}${fmt(o.price)}</span>`}${o.on ? '<span class="cz-on" aria-hidden="true">✓</span>' : ''}</button>`;
 }
 // what's on the bar: the thing you're looking at, or what it takes to keep everything you're trying on
 function czBar(o) {
@@ -3125,19 +3136,27 @@ addEventListener('keyup', e => { const k2 = e.key.toLowerCase(); if (k2 === 'arr
 addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(() => { layout(); fitPane(); }, 120); });
 // on a phone, a tab never scrolls: the big picture on it (your tree, the calendar) shrinks to leave room for the rest
 // on a phone, Decorate opens with the tree big (over half the screen). Scrolling down shrinks it until every
-// control fits on screen, just as before; scrolling back up grows it again. The tree and title are held in place
-// (moved down by exactly what's scrolled) while the space they give up goes to the gap beneath, so nothing jumps
+// control fits on screen, just as before; scrolling back up grows it again. The title and the tree card are pinned
+// by the browser (sticky), and the card shrinks as one piece (a scale, so nothing is laid out again while you
+// scroll): by exactly what you've scrolled, so the rows below always meet its bottom edge.
+// Where the browser can tie an animation to scrolling, it does the scaling itself; elsewhere a scroll listener does
 let dzKeep = 0;
+const dzCSS = !!(window.CSS && CSS.supports && CSS.supports('animation-timeline: scroll()'));
 function dzSetup() {
   const p = ov.querySelector('.hub-pane'), sh = p && p.querySelector('.sheet.decorating'); if (!sh) return;
   const keep = sh.classList.contains('dz') ? p.scrollTop : dzKeep;
-  sh.classList.remove('dz'); p.onscroll = null; for (const v of ['--h0', '--big', '--E', '--s']) sh.style.removeProperty(v);
+  sh.classList.remove('dz'); p.onscroll = null; for (const v of ['--h0', '--big', '--E', '--kmin', '--kk', '--hdT', '--stT']) sh.style.removeProperty(v);
   if (innerWidth >= 980) return;
-  const st = sh.querySelector('.cz-stage'), small = st.offsetHeight, h0 = sh.offsetHeight;
+  const st = sh.querySelector('.cz-stage'), hd = sh.querySelector('.tree-head'), small = st.offsetHeight, h0 = sh.offsetHeight;
   const big = Math.max(small, Math.round(innerHeight * .56)), E = Math.round(big - small); if (E < 30) return;
-  sh.style.setProperty('--h0', h0 + 'px'); sh.style.setProperty('--big', big + 'px'); sh.style.setProperty('--E', E + 'px'); sh.classList.add('dz');
-  const upd = () => sh.style.setProperty('--s', Math.min(E, Math.max(0, p.scrollTop)) + 'px');
-  p.scrollTop = Math.min(keep, E); upd(); p.onscroll = upd;
+  const set = (k, v) => sh.style.setProperty(k, v);
+  set('--h0', h0 + 'px'); set('--big', big + 'px'); set('--E', E + 'px'); set('--kmin', (small / big).toFixed(4));
+  p.scrollTop = 0; sh.classList.add('dz');
+  const pad = parseFloat(getComputedStyle(p).paddingTop) || 0; // sticky counts from inside the panel's padding
+  const top = el => el.getBoundingClientRect().top - p.getBoundingClientRect().top - p.clientTop - pad;
+  set('--hdT', top(hd) + 'px'); set('--stT', top(st) + 'px');
+  const upd = () => set('--kk', (1 - Math.min(E, Math.max(0, p.scrollTop)) / big).toFixed(4));
+  p.scrollTop = Math.min(keep, E); if (!dzCSS) { upd(); p.onscroll = upd; }
 }
 addEventListener('resize', () => { if (ov.querySelector('.sheet.dz')) dzSetup(); });
 function fitPane() {
