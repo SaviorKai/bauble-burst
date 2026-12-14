@@ -1077,6 +1077,7 @@ body:not(.wide) .hud{display:flex;align-items:center;gap:10px;width:100%;height:
 .tree-bg .fall circle{animation:snowFall 8s linear infinite}
 @keyframes snowFall{from{transform:translateY(-30px)}to{transform:translateY(390px)}}
 .tree-bg .aur{animation:aur 9s ease-in-out infinite alternate;transform-origin:50% 0}
+.tree-bg .tw{animation:twinkle 3.2s ease-in-out infinite}
 .tree-bg .aur.b{animation-duration:13s}
 @keyframes aur{from{transform:translateX(-12px) scaleY(.92)}to{transform:translateX(12px) scaleY(1.08)}}
 .tree-bg .train{animation:trainBob .5s ease-in-out infinite alternate}
@@ -1147,7 +1148,7 @@ body:not(.wide) .hud{display:flex;align-items:center;gap:10px;width:100%;height:
   .dc-items{flex-wrap:wrap;overflow:visible}
 }
 @media (max-width:400px){.ach-row{gap:4px}.dt{width:74px}.me-stats small{font-size:10.5px}.wm small{display:none}}
-@media (prefers-reduced-motion:reduce){.tree-bg .fall,.tree-bg .aur,.tree-bg .chase .tl{animation:none}}
+@media (prefers-reduced-motion:reduce){.tree-bg .fall,.tree-bg .aur,.tree-bg .chase .tl,.tree-bg .tw{animation:none}}
 /* phones held sideways: the tree needs the height, so ask to turn the phone upright (tablets and computers carry on) */
 .turn{display:none}
 @media (orientation:landscape) and (max-height:500px) and (pointer:coarse){

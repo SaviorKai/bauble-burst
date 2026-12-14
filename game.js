@@ -2162,6 +2162,13 @@ function roomSVG(id) {
     <g fill="#fff">${Array.from({ length: 26 }, (_, i) => `<circle cx="${50 + (i * 73) % 200}" cy="${40 + (i * 47) % 250}" r="${(1 + i % 3 * .6).toFixed(1)}" opacity=".85"/>`).join('')}</g>
     <path d="M44 300c30-14 60-10 106-14s90 4 106 14z" fill="#f4f8ff"/><rect x="26" y="296" width="248" height="12" rx="3" fill="#d8ccb2"/>
     <rect x="0" y="330" width="300" height="50" fill="#3a2a22"/>`;
+  if (id === 'bNight') return `<defs><linearGradient id="nsk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#060c26"/><stop offset=".7" stop-color="#16285e"/><stop offset="1" stop-color="#22397a"/></linearGradient>
+    <radialGradient id="nmn"><stop offset=".55" stop-color="#fff6d8" stop-opacity=".5"/><stop offset="1" stop-color="#fff6d8" stop-opacity="0"/></radialGradient></defs>
+    <rect x="0" y="0" width="300" height="380" rx="18" fill="url(#nsk)"/>
+    <circle cx="58" cy="62" r="34" fill="url(#nmn)"/><circle cx="58" cy="62" r="17" fill="#fff6d8"/><circle cx="66" cy="56" r="15" fill="#0b1636"/>
+    <g fill="#fff">${Array.from({ length: 30 }, (_, i) => { const x = (i * 83 + 29) % 286 + 7, y = (i * 47 + 13) % 250 + 8; return Math.hypot(x - 58, y - 62) < 30 ? '' : `<circle class="tw" cx="${x}" cy="${y}" r="${(.8 + i % 4 * .45).toFixed(2)}" style="animation-delay:${(-i * .53 % 3.2).toFixed(2)}s"/>`; }).join('')}</g>
+    <path d="M232 40l2.2 6 6 2.2-6 2.2-2.2 6-2.2-6-6-2.2 6-2.2z" fill="#fff" class="tw"/>
+    <path d="M0 338c50-12 100-10 150-6s100 8 150-4v52H0z" fill="#e8f2ff"/><path d="M0 352c70-8 140-6 200-2s70 2 100-2v32H0z" fill="#cfe0f7"/>`;
   if (id === 'bAurora') return `<defs><linearGradient id="ask" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#040a1f"/><stop offset="1" stop-color="#0c2b3f"/></linearGradient>
     <linearGradient id="ab1" x1="0" x2="1"><stop offset="0" stop-color="#5cffc4" stop-opacity="0"/><stop offset=".5" stop-color="#5cffc4" stop-opacity=".55"/><stop offset="1" stop-color="#7c5cff" stop-opacity="0"/></linearGradient>
     <linearGradient id="ab2" x1="0" x2="1"><stop offset="0" stop-color="#ff6ad5" stop-opacity="0"/><stop offset=".55" stop-color="#7c5cff" stop-opacity=".45"/><stop offset="1" stop-color="#5cffc4" stop-opacity="0"/></linearGradient></defs>
@@ -2264,7 +2271,10 @@ const decorArt = id => {
   if (c === 'tinsel') return `<svg viewBox="98 186 104 104">${DTREE}<g clip-path="url(#dclip)">${garlandSVG(id).replace('stroke-width="1.6" opacity=".55"', 'stroke-width="3.4" opacity=".95"')}</g></svg>`;
   if (c === 'snow') return `<svg viewBox="0 0 300 380">${DTREE}${snowSVG(id)}</svg>`;
   if (c === 'under') return `<svg viewBox="66 262 168 112">${DTREE}${underSVG(id)}</svg>`;
-  return id === 'bNight' ? `<svg viewBox="0 0 300 380"><rect width="300" height="380" rx="18" fill="#10183a"/>${[[60, 80], [220, 60], [150, 150], [90, 240], [240, 220]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7" fill="#fff"/>`).join('')}</svg>` : `<svg viewBox="0 0 300 380">${roomSVG(id).replace(/id="(\w+)"/g, 'id="$1t"').replace(/url\(#(\w+)\)/g, (m, a) => a === 'tglow' ? 'url(#tglow)' : `url(#${a}t)`)}</svg>`;
+  // the room itself, with its ids renamed so they don't clash with the tree's (and the night's stars made big enough to see)
+  let r = roomSVG(id).replace(/id="(\w+)"/g, 'id="$1t"').replace(/url\(#(\w+)\)/g, (m, a) => a === 'tglow' ? 'url(#tglow)' : `url(#${a}t)`);
+  if (id === 'bNight') r = r.replace(/ r="(\d\.\d\d)"/g, (m, v) => ` r="${(v * 3.2).toFixed(1)}"`);
+  return `<svg viewBox="0 0 300 380">${r}</svg>`;
 };
 let decorFocus = '';
 function decorTray() {
