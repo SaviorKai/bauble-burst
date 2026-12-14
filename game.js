@@ -58,11 +58,11 @@ const HELPERS = {
   blitzy: { name: 'Blitzy', full: 'Blitzy the Reindeer', short: 'Blitzy', price: 0, charge: 1, spr: 'bomb', col: '#ff5a3a', glow: '#ff4a2a', key: 'blast',
     blurb: 'Lands with a boom and blasts everything around him.', tip: 'Clears everything near where he lands.' },
   sleigh: { name: "Santa's Sleigh", short: 'the sleigh', price: 400, charge: .7, spr: 'sleighB', col: '#ffc94a', glow: '#ffb02a', key: 'sweep',
-    blurb: 'Sweeps a whole row, and every colour it touches pops in a chain. Slow to charge.', tip: 'Sweeps the row it hits, then pops every same-colour group touching that row.' },
+    blurb: 'Sweeps a whole row and pops every colour it touches. Slow to charge.', tip: 'Sweeps a row and pops every colour it touches.' },
   elf: { name: 'Painter Elf', short: 'the elf', price: 600, charge: .85, spr: 'elf', col: '#ff7ab0', glow: '#ff5a9a', key: 'paint',
-    blurb: "Paints the baubles where it lands in your next bauble's colour. Then fire into the paint!", tip: "Paints the baubles around where it lands in your next bauble's colour, so your next shot pops the lot." },
+    blurb: "Paints baubles in your next colour. Then fire into the paint!", tip: "Paints baubles in your next colour. Then fire into the paint!" },
   goblin: { name: 'Gobble Goblin', short: 'the goblin', price: 800, charge: .8, spr: 'goblin', col: '#5fe07a', glow: '#3ccf5a', key: 'gobble',
-    blurb: 'Hops around the tree gobbling up to 10 baubles of one colour, and burps a spare bauble back for every 4.', tip: 'Gobbles up to 10 baubles of the colour he lands beside, hopping from one to the next (they don’t need to touch). Every 4 he eats, he burps a bauble back into your counter.' },
+    blurb: 'Gobbles up to 10 baubles of one colour, and burps one back for every 4.', tip: 'Gobbles up to 10 of one colour. Every 4 gives a bauble back.' },
 };
 // bonus baubles fly into the bauble counter, and it counts up as each one lands
 function giveShots(n, x, y, delay = 0) {
@@ -113,7 +113,7 @@ const SNOW = Array.from({ length: reduce ? 18 : 46 }, () => ({ x: Math.random() 
 
 // ---------- save ----------
 const KEY = 'baubleBurst.v1';
-const fresh = () => ({ un: 1, st: {}, best: {}, xp: 0, inv: { star: 1 }, sfx: true, mus: true, tot: {}, daily: { last: '', streak: 0 }, head: 0, ornSeen: {}, coins: 0, helpers: ['blitzy'], helper: 'blitzy', trails: ['glow'], trail: 'glow', skins: ['classic'], skin: 'classic', parts: [], gifts: [], made: null, mkSeen: 0, when: {}, sentN: 0, deco2: {}, decos: [], achv: {}, eco: 2, ms: [{ s: 0, i: 0, base: 0, best: 0 }, { s: 1, i: 0, base: 0, best: 0 }] });
+const fresh = () => ({ un: 1, st: {}, best: {}, xp: 0, inv: { star: 1 }, sfx: true, mus: true, tot: {}, daily: { last: '', streak: 0 }, head: 0, ornSeen: {}, coins: 0, helpers: ['blitzy'], helper: 'blitzy', trails: ['glow'], trail: 'glow', skins: ['classic'], skin: 'classic', parts: [], gifts: [], made: null, mkSeen: 0, when: {}, sentN: 0, deco2: {}, decos: [], achv: {}, ms: [{ s: 0, i: 0, base: 0, best: 0 }, { s: 1, i: 0, base: 0, best: 0 }] });
 let S = fresh();
 // Players: each profile keeps its own save (doors, stars, missions, star baubles). Sound settings are shared.
 // A guest's progress lasts only while the game is open. The old single save goes to the first profile made.
@@ -155,13 +155,7 @@ function load(raw) {
   if (!S.when || typeof S.when !== 'object') S.when = {};
   if (!S.deco2 || typeof S.deco2 !== 'object') S.deco2 = {}; if (!Array.isArray(S.decos)) S.decos = [];
   if (!S.achv || typeof S.achv !== 'object') S.achv = {};
-  // coins were rebalanced: players from before get the difference for everything they'd already won, once
-  if (raw && raw.eco !== 2) {
-    let add = 0;
-    for (const [n, st] of Object.entries(S.st)) add += (15 + +n + 10 * st + (st === 3 ? 15 : 0)) - (10 + 5 * st + (st === 3 ? 10 : 0));
-    for (const m of S.ms) for (let i = 0; i < m.i; i++) add += 10 + 5 * Math.floor(i / 4);
-    S.eco = 2; if (add > 0) { S.coins += add; S.ecoGift = add; }
-  }
+  delete S.eco; delete S.ecoGift;
   S.sfx = PL.sfx !== false; S.mus = PL.mus !== false;
 }
 function persist() {
@@ -263,13 +257,12 @@ function chDef() {
 const doorLabel = (n = G.n) => n === 26 ? "Today's challenge" : `Door ${n}`;
 const TIPS = {
   1: ['Match 3 or more of a colour to pop them.'],
-  2: ["Gifts hang in glass. Pop a bauble beside one, or drop it, to send it to Santa's sack.", 'Drop 8 or more at once and a reindeer dashes in with 2 extra baubles.'],
-  3: ['Lumps of coal never match. Knock out what holds them up.', "Pops fill your helper's meter. When it glows, tap it to call them in."],
-  4: ['These reindeer are frozen and shivering! Pop beside them or drop them to set them free.', "Freed reindeer run off to warm up by the campfire."],
-  5: ['Golden bells give 3 extra baubles when knocked loose.', 'Missions earn star baubles: they pop every colour they touch.'],
-  7: ["Frosted baubles won't match until a pop next door melts the frost."],
-  11: ['From here on the aiming guide gets shorter. Trust your bank shots!'],
-  25: ['Christmas Day! Deliver every gift from the biggest tree of all.'],
+  2: ['Pop beside a gift, or drop it, to deliver it.', 'Drop 8 at once for 2 extra baubles.'],
+  3: ['Coal never matches. Knock out what holds it up.'],
+  4: ['Pop beside a frozen reindeer, or drop it, to free it.'],
+  5: ['Golden bells give 3 extra baubles when knocked loose.'],
+  7: ["Frosted baubles won't match until a pop beside them melts the frost."],
+  11: ['The aiming guide is shorter from here on.'],
 };
 function inMask(L, r, c) {
   const x = colX(r, c) / W, y = r / L.rows;
@@ -421,7 +414,7 @@ function swap() {
 function arm(sp) {
   if (G.state !== 'aim') return;
   if (G.cur.sp === sp) { refund(sp); G.cur = G.stash; G.stash = null; G.swapT = 1; A.swap(); if (G.shots <= 0) showLast(); return; }
-  if (sp === 'bomb' && G.meter < 100) { nudge('#blitzy'); toast(`${HP().name} isn't ready yet`, 'Pop and drop baubles to fill the meter'); return; }
+  if (sp === 'bomb' && G.meter < 100) { nudge('#blitzy'); toast(`${HP().name} isn't ready yet`); return; }
   if (sp === 'star' && S.inv.star <= 0) { nudge('#starPow'); toast('No star baubles yet', 'Finish missions to earn them'); return; }
   if (G.cur.sp) refund(G.cur.sp); else G.stash = G.cur;
   if (sp === 'bomb') G.meter = 0; else { S.inv.star--; persist(); }
@@ -540,7 +533,7 @@ function resolve(r, c, v) {
     if (!G.sim) {
       G.efx = { x: x0, y: y0, t: 0, c: BB.COLORS[pc].hex };
       A.giggle(); ring(x0, y0, BB.COLORS[pc].hex, D * 1.4, .35, 5); sparks(x0, y0, BB.COLORS[pc].hex, 14, 220);
-      if (!S.seenElf) { S.seenElf = 1; persist(); toast('Fresh paint!', 'Now fire your next bauble into it to pop the lot'); }
+      if (!S.seenElf) { S.seenElf = 1; persist(); toast('Fresh paint!', 'Fire into it'); }
     }
   } else if (v.t === 'bomb' && G.hp === 'goblin') {
     // the gobble goblin: hops from bauble to bauble of the colour he lands on, gobbling each one.
@@ -1207,7 +1200,7 @@ function updShootingStar(dt) {
   const dir = Math.random() < .5 ? 1 : -1;
   G.ss = { x: dir > 0 ? -40 : W + 40, y: rnd(440, 540), vx: dir * rnd(300, 360), vy: rnd(-16, 24), t: 0 }; G.ssN++;
   A.rocket();
-  if (!S.seenSS) { S.seenSS = 1; persist(); toast('A shooting star!', 'Shoot a bauble through it for 2 extra baubles'); }
+  if (!S.seenSS) { S.seenSS = 1; persist(); toast('A shooting star!', 'Hit it for 2 extra baubles'); }
 }
 function catchStar() {
   const s = G.ss; G.ss = null; G.ssT = rnd(20, 32);
@@ -1534,11 +1527,10 @@ function hud() {
   for (const m of S.ms) { const f = clamp(mProg(m) / mTarget(m), 0, 1); if (f > bf) { bf = f; best = m; } }
   setP('starRing', 'strokeDashoffset', String(Math.round(176 * (1 - Math.max(0, bf)))));
   const mp = m => `${MDEF[mId(m)].l(mTarget(m))} <i>${fmt(clamp(mProg(m), 0, mTarget(m)))}/${fmt(mTarget(m))}</i>`;
-  setH('starTip', `<b>Star bauble${S.inv.star ? `s: you have ${S.inv.star}` : 's: none yet'}</b>A wildcard that pops every colour it touches.<br>`
-    + `Earn 1 for every mission you finish. They're yours to keep: they carry over between doors, so you can save them for a tough one.<br>`
+  setH('starTip', `<b>Star baubles: ${S.inv.star}</b>Pops every colour it touches.<br>`
     + `${best ? `Next star: ${mp(best)}` : ''}`);
   setH('rudTip', `<b>${esc(HP().name)}</b>${esc(HP().tip)}<br>`
-    + `${G.meter >= 100 ? '<i>Ready now!</i> Tap to arm, tap the launcher to swap back.' : `Charges as you pop and drop baubles: <i>${Math.floor(G.meter)}%</i>`}<br>Starts empty on every door. Swap helpers in Santa's Workshop.`);
+    + `${G.meter >= 100 ? '<i>Ready!</i>' : `<i>${Math.floor(G.meter)}%</i>`}`);
 }
 function setH(id, h) { if (_c[id] !== h) { _c[id] = h; const el = document.getElementById(id); if (el) el.innerHTML = h; } }
 // the Advent calendar button is a little window onto the calendar: six doors around the one you're on
@@ -1613,9 +1605,9 @@ const nativeFull = isMode('fullscreen'), installed = nativeFull || isMode('stand
 let askEvt = null, justInst = false;
 const canInstall = () => !installed && !embedded && (!!askEvt || (isIOS && /^http/.test(location.protocol)));
 function instCard() {
-  if (justInst) return `<div class="inst done"><img src="icons/icon-192.png" alt=""><span><b>Installed!</b><small>Open Bauble Burst from your home screen or apps</small></span></div>`;
+  if (justInst) return `<div class="inst done"><img src="icons/icon-192.png" alt=""><span><b>Installed!</b><small>Open it from your home screen</small></span></div>`;
   if (!canInstall() || (appS.no || 0) > 1 || Date.now() - (appS.at || 0) < WEEK) return '';
-  return `<div class="inst"><img src="icons/icon-192.png" alt=""><span><b>Play full-screen</b><small>Add it as an app. Free, works offline</small></span><button class="btn" data-act="install">${askEvt ? 'Install' : 'Show me'}</button><button class="inst-x" data-act="noinstall" aria-label="Not now" title="Not now">✕</button></div>`;
+  return `<div class="inst"><img src="icons/icon-192.png" alt=""><span><b>Play full-screen</b><small>Free, works offline</small></span><button class="btn" data-act="install">${askEvt ? 'Install' : 'Show me'}</button><button class="inst-x" data-act="noinstall" aria-label="Not now" title="Not now">✕</button></div>`;
 }
 const instBtn = () => canInstall() && !justInst ? `<button class="btn switchp" data-act="install">${IC.get}Install the game</button>` : '';
 function refreshInst() { const a = ov.querySelector('.inst-slot'), b = ov.querySelector('.inst-me'); if (a) a.innerHTML = instCard(); if (b) b.innerHTML = instBtn(); }
@@ -1627,11 +1619,11 @@ async function install() {
 }
 function showIosSteps() {
   const inApp = !/Safari\//.test(UA) || /FBAN|FBAV|Instagram/.test(UA); // opened inside another app, which can't add to the home screen
-  showOv(`<div class="sheet ios"><img class="ios-ic" src="icons/icon-192.png" alt=""><h2>Add it to your home screen</h2><p class="sub">Then it opens full-screen, like any other game.</p>
+  showOv(`<div class="sheet ios"><img class="ios-ic" src="icons/icon-192.png" alt=""><h2>Add it to your home screen</h2>
     <ol>${inApp ? '<li><span class="n">!</span><span><b>Open this page in Safari first</b></span></li>' : ''}
     <li><span class="n">${IC.share}</span><span><b>Tap Share</b><small>Can’t see it? Tap ••• first</small></span></li>
-    <li><span class="n">${IC.addsq}</span><span><b>Choose Add to Home Screen</b><small>Scroll down the list to find it</small></span></li>
-    <li><span class="n"><img src="icons/icon-192.png" alt=""></span><span><b>Open it from your home screen</b><small>It keeps its own progress, so add it before you get far</small></span></li></ol>
+    <li><span class="n">${IC.addsq}</span><span><b>Choose Add to Home Screen</b></span></li>
+    <li><span class="n"><img src="icons/icon-192.png" alt=""></span><span><b>Open it from your home screen</b><small>It keeps its own progress</small></span></li></ol>
     <button class="btn primary big" data-act="cal">Got it</button></div>`);
 }
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); askEvt = e; refreshInst(); });
@@ -1693,7 +1685,7 @@ function makerHTML() {
     const r = bm.sent || {}, to = r.to;
     return `<div class="sheet maker sent"><div class="mk-stage"><div class="mk-b fly" id="mkB">${BM.svg(bm.sp)}</div></div>
       <h2>${r.how === 'shared' ? 'It’s on its way!' : r.how === 'copied' ? 'Link copied!' : 'Here’s your link'}</h2>
-      <p class="sub">${r.how === 'shared' ? `${to ? esc(to) : 'They'} can open it and hang it on a tree of their own.` : `Paste it in a message to ${to ? `<b>${esc(to)}</b>` : 'someone you love'}. They can open it and hang it on their tree.`}</p>
+      ${r.how === 'shared' ? '' : `<p class="sub">Paste it in a message to ${to ? `<b>${esc(to)}</b>` : 'someone you love'}.</p>`}
       ${r.how === 'shared' ? '' : `<input class="mk-url" readonly value="${esc(r.url)}" aria-label="The link to your bauble">`}
       <div class="row"><button class="btn primary" data-act="mkexit">Back to my tree</button><button class="btn" data-act="mkagain">Make another</button></div></div>`;
   }
@@ -1786,9 +1778,9 @@ function readGift() {
 function clearGift() { gift = null; if (/^#g=/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search); }
 function showGift() {
   pauseGame(); hideBrief(); const g = gift;
-  if (g.bad) { showOv(`<div class="sheet gift-in"><div class="goal-big">❄️</div><h2>This bauble got lost in the snow</h2><p class="sub">Part of the link is missing. Ask them to send it again, and copy the whole thing.</p><div class="row"><button class="btn primary" data-act="nogift">${IC.play}Play Bauble Burst</button></div></div>`); return; }
+  if (g.bad) { showOv(`<div class="sheet gift-in"><div class="goal-big">❄️</div><h2>This bauble got lost in the snow</h2><p class="sub">Ask them to send the link again.</p><div class="row"><button class="btn primary" data-act="nogift">${IC.play}Play Bauble Burst</button></div></div>`); return; }
   showOv(`<div class="sheet gift-in"><p class="gi-to">${g.t ? `For ${esc(g.t)}` : 'For you'}</p><h2>${esc(g.f || 'Someone')} sent you a present!</h2>
-    <button class="gift-big" data-act="opengift" aria-label="Open your present">${giftSVG()}</button><p class="sub gi-tap">Tap to open it</p></div>`);
+    <button class="gift-big" data-act="opengift" aria-label="Open your present">${giftSVG()}</button><p class="sub gi-tap">Tap to open</p></div>`);
 }
 function openGift(el) {
   if (el.classList.contains('shake') || el.classList.contains('open')) return;
@@ -1843,7 +1835,6 @@ function showHub(tab, opt = {}) {
   const prev = hubTab; hubTab = tab || hubTab; if (hubTab !== 'tree') { thanks = null; decorOn = false; decorPrev = {}; treeView = 'tree'; }
   if (hubTab !== 'shop') for (const kd in shopTry) delete shopTry[kd];
   if (prev === hubTab && ov.querySelector('.hub')) czSave(); else for (const kk in czScroll) delete czScroll[kk];
-  if (S.ecoGift) { const g = S.ecoGift; delete S.ecoGift; persist(); setTimeout(() => toast('Coins rebalanced!', `+${fmt(g)} Jingle Coins for the doors and missions you'd already won`), 700); }
   const dir = Math.sign(tabI(hubTab) - tabI(prev));
   const pane = `<section class="hub-pane p-${hubTab} ${prev === hubTab && ov.querySelector('.hub') ? 'same' : ''}" role="tabpanel" style="--dx:${dir * 26}px">${{ play: playHTML, tree: treeHTML, shop: () => shopHTML(opt.just), me: meHTML }[hubTab](opt)}</section>`;
   // ✕ (or Escape, or a tap outside the menu) always goes back to the game
@@ -1892,7 +1883,7 @@ function playHTML() {
     : chBig ? `<button class="btn primary play-next" data-act="chal">${IC.bolt}Today's challenge</button>`
     : `<button class="btn primary play-next" data-act="door" data-n="${nx}">${up ? IC.redo : IC.play}${up ? 'Replay' : 'Play'} door ${nx}</button>`;
   const chBtn = G.inLevel ? `<button class="btn ch-btn" data-act="restart" aria-label="Start ${G.n === 26 ? 'the challenge' : `door ${G.n}`} again" title="Start again">${IC.redo}<span>Restart</span></button>` : chN && !chBig ? `<button class="btn ch-btn ${c.wins ? 'done' : ''}" data-act="chal" aria-label="Today's challenge${c.wins ? `, won today with ${fmt(c.best)}` : ''}" title="Today's challenge: a new tree every day">${IC.bolt}<span>${c.wins ? '✓' : 'Daily'}</span></button>` : '';
-  const soon = up && topOpen() < 25 && !G.inLevel ? `<p class="soon-line">Door ${topOpen() + 1} ${opensTxt(topOpen() + 1)}${chBig ? '' : c.wins ? ' · come back then' : ''}</p>` : '';
+  const soon = up && topOpen() < 25 && !G.inLevel ? `<p class="soon-line">Door ${topOpen() + 1} ${opensTxt(topOpen() + 1)}</p>` : '';
   const di = dailyInfo(), me = player();
   const gift = anyCleared() && !me.guest ? `<button class="pchip gift ${di.claimed ? 'done' : 'ready'}" data-act="daily" aria-label="${di.claimed ? `Daily present opened, ${di.streak}-day streak` : 'Open your daily present'}"><span class="gi">${giftSVG(GIFTS7[di.idx].gold)}</span>${di.claimed ? `🔥 ${di.streak}` : 'Present!'}</button>` : '';
   return `<div class="cal"><h1 class="title">Bauble Burst</h1>
@@ -1914,22 +1905,22 @@ function meHTML() {
     <div class="me-stats"><span>${IC.star}<b>${starsOf(S)}</b><small>stars</small></span><span>${IC.coin}<b>${fmt(S.coins)}</b><small>coins</small></span><span><em>🔥</em><b>${di.streak}</b><small>streak</small></span><span><em>🎄</em><b>${have}</b><small>ornaments</small></span><span><em>💌</em><b>${S.tot.sent || 0}</b><small>sent</small></span></div>
     ${achvHTML()}
     <div class="me-sec"><div class="me-tg">${toggleBtn('sfx')}${toggleBtn('mus')}${toggleBtn('cb')}${canBuzz ? toggleBtn('vib') : ''}${fullBtn('tgl')}</div></div>
-    ${lb.length ? `<div class="me-sec"><h3>${lb.length > 1 ? '🏆 Leaderboard on this browser' : 'Players'}</h3><div class="plist">${rows}</div></div>` : ''}
+    ${lb.length ? `<div class="me-sec"><h3>${lb.length > 1 ? '🏆 Leaderboard' : 'Players'}</h3><div class="plist">${rows}</div></div>` : ''}
     <div class="inst-me">${instBtn()}</div>
     <button class="btn switchp" data-act="players"><span aria-hidden="true">⇆</span>Switch player</button>
-    <button class="linkbtn danger" data-act="reset">Start over: reset my progress</button></div>`;
+    <button class="linkbtn danger" data-act="reset">Reset progress</button></div>`;
 }
 // starting over keeps who you are and your sound settings, and clears everything you've earned
 function resetProgress(el) {
   if (!el.classList.contains('sure')) {
-    el.classList.add('sure'); el.textContent = 'Tap again to erase all your doors, stars, coins and ornaments';
-    clearTimeout(el._t); el._t = setTimeout(() => { if (el.isConnected) { el.classList.remove('sure'); el.textContent = 'Start over: reset my progress'; } }, 4000);
+    el.classList.add('sure'); el.textContent = 'Tap again to erase everything';
+    clearTimeout(el._t); el._t = setTimeout(() => { if (el.isConnected) { el.classList.remove('sure'); el.textContent = 'Reset progress'; } }, 4000);
     return;
   }
   const keep = { sfx: S.sfx, mus: S.mus };
   load(Object.assign(fresh(), keep)); if (guest) guestSave = S; persist();
   G.inLevel = false; hideCard(); hideLast(); startLevel(1); updPlayer();
-  A.whoosh(); showHub('play'); toast('A fresh start!', 'Door 1 is waiting for you');
+  A.whoosh(); showHub('play');
 }
 // small sound / music toggles for the player panel
 const TGL = {
@@ -1989,7 +1980,7 @@ function showAchv(id) {
     <div class="ach-big ${done ? 'done' : ''}" style="--p:${(p / a.need * 100).toFixed(0)}%"><span>${a.ic}</span></div>
     ${done ? `<span class="st-tag gold">✓ Complete${onDay(S.achv[a.id])}</span>` : ''}<h2>${esc(a.name)}</h2><p class="st-from">${esc(a.d)}</p>
     <div class="ach-prog"><div class="bar"><i style="width:${(p / a.need * 100).toFixed(1)}%"></i></div><b>${p}/${a.need}</b></div>
-    <div class="ach-rew"><span class="pz coin">${IC.coin}<i>${a.coins}</i></span>${kd >= 0 ? `<span class="pz keep gold">${BB.keepSVG(kd)}</span><small>${done ? 'You won' : 'Win'} the <b>${esc(BB.KEEP[kd].name)}</b>, a keepsake you can't get anywhere else</small>` : '<small>Jingle Coins to spend in the Workshop</small>'}</div></div></div>`);
+    <div class="ach-rew"><span class="pz coin">${IC.coin}<i>${a.coins}</i></span>${kd >= 0 ? `<span class="pz keep gold">${BB.keepSVG(kd)}</span><small>${done ? 'You won' : 'Win'} the <b>${esc(BB.KEEP[kd].name)}</b></small>` : ''}</div></div></div>`);
   A.whoosh();
 }
 // ---- daily present: one a day, a 7-day cycle of growing rewards; miss a day and the streak starts again ----
@@ -2020,12 +2011,12 @@ function giftSVG(gold) {
 const starImg = () => `<img src="${sprURL('star')}" alt="">`;
 // what's inside, one thing at a time: a picture, what it is, and where it goes
 function prizeItems(g, kd) {
-  const it = (art, name, note, cls = '') => `<span class="rw-i"><span class="pz ${cls}">${art}</span><b>${name}</b><small>${note}</small></span>`;
+  const it = (art, name, note, cls = '') => `<span class="rw-i"><span class="pz ${cls}">${art}</span><b>${name}</b>${note ? `<small>${note}</small>` : ''}</span>`;
   const out = [];
-  if (g.star) out.push(it(starImg(), g.star > 1 ? `${g.star} star baubles` : 'Star bauble', 'for any door'));
+  if (g.star) out.push(it(starImg(), g.star > 1 ? `${g.star} star baubles` : 'Star bauble', ''));
   if (g.head) out.push(it(`<img src="${sprURL(HP().spr)}" alt="">`, 'Head start', 'for your next door'));
-  if (g.coins) out.push(it(IC.coin, `${g.coins} coins`, 'for the Workshop', 'coin'));
-  if (kd != null) out.push(it(BB.keepSVG(kd), esc(BB.KEEP[kd].name), 'for your tree', `keep ${BB.KEEP[kd].gold ? 'gold' : ''}`));
+  if (g.coins) out.push(it(IC.coin, `${g.coins} coins`, '', 'coin'));
+  if (kd != null) out.push(it(BB.keepSVG(kd), esc(BB.KEEP[kd].name), '', `keep ${BB.KEEP[kd].gold ? 'gold' : ''}`));
   return out.join('');
 }
 const wkArt = g => g.gold ? `<span class="wkg">${giftSVG(1)}</span>` : g.star ? `<span class="wi">${starImg()}${g.star > 1 ? `<em>×${g.star}</em>` : ''}</span>`
@@ -2040,11 +2031,11 @@ function showDaily() {
   const week = GIFTS7.map((r, i) => { const got = i < info.idx || (info.claimed && i === info.idx);
     return `<span class="wk ${got ? 'got' : i === info.idx ? 'now' : ''} ${r.gold ? 'gold' : ''}" title="Day ${i + 1}: ${esc(r.l)} and a keepsake">${got ? '<i>✓</i>' : wkArt(r)}<small>Day ${i + 1}</small></span>`; }).join('');
   showOv(`<div class="sheet daily"><h2>${info.claimed ? 'See you tomorrow!' : 'Your daily present'}</h2>
-    <p class="sub">${info.claimed ? `You're on a <b>${info.streak}-day streak</b>. Come back tomorrow for the next present.` : info.graced ? `You missed a day, but your streak is safe. Day ${info.day}!` : info.day > 1 ? `Day ${info.day} in a row! Keep it up for bigger presents.` : 'Come back every day: the presents get bigger.'}</p>
+    ${info.claimed ? `<p class="sub">🔥 <b>${info.streak}-day streak</b></p>` : info.graced ? `<p class="sub">Streak saved! Day ${info.day}</p>` : info.day > 1 ? `<p class="sub">Day ${info.day} in a row!</p>` : ''}
     <button class="gift-big ${g.gold ? 'gold' : ''} ${info.claimed ? 'opened' : ''}" data-act="unwrap" ${info.claimed ? 'disabled' : ''} aria-label="${info.claimed ? 'Already opened today' : 'Open your present'}">${giftSVG(g.gold)}<span class="reward" aria-live="polite"></span></button>
-    <p class="where" aria-live="polite">${info.claimed ? '' : 'Every present holds a prize and a keepsake for your tree. Tap to open!'}</p>
+    <p class="where" aria-live="polite"></p>
     <div class="week">${week}</div>
-    <div class="row"><button class="btn ${info.claimed ? 'primary' : ''}" data-act="cal">${info.claimed ? 'Back to the calendar' : 'Later'}</button></div></div>`);
+    <div class="row"><button class="btn ${info.claimed ? 'primary' : ''}" data-act="cal">${info.claimed ? 'Back' : 'Later'}</button></div></div>`);
 }
 function unwrap(el) {
   const info = dailyInfo(); if (info.claimed || el.classList.contains('open')) return;
@@ -2316,9 +2307,9 @@ async function shareTree(el) {
     } else {
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-      toast('Picture saved', 'my-christmas-tree.png is in your downloads', true);
+      toast('Picture saved', '', true);
     }
-  } catch (e) { toast("Couldn't make the picture", 'Try again in a moment', true); }
+  } catch (e) { toast("Couldn't make the picture", '', true); }
   el.disabled = false;
 }
 // an empty place on the tree: the one asked for, then the classic spots, then the gaps between them
@@ -2388,16 +2379,16 @@ function showStory(n) {
   } else if (isKeep(n) && BB.KEEP[keepD(n)].prize) {
     const a = ACHV.find(q => q.keep === BB.KEEP[keepD(n)].prize);
     tag = `<span class="st-tag gold">🏅 Prize</span>`;
-    body = `<p class="st-from">Won for <b>${esc(a ? a.name : 'a collection')}</b>${onDay(S.when[n])}</p><p class="st-when">${a ? esc(a.d) + '. ' : ''}You can't get this one anywhere else.</p>`;
+    body = `<p class="st-from">Won for <b>${esc(a ? a.name : 'a collection')}</b>${onDay(S.when[n])}</p>`;
   } else if (isKeep(n)) {
     tag = `<span class="st-tag keep">${gold ? '✨ Golden keepsake' : 'Keepsake'}</span>`;
-    body = `<p class="st-from">Tucked inside a daily present${onDay(S.when[n])}</p><p class="st-when">A new present waits every day you come back.</p>`;
+    body = `<p class="st-from">From a daily present${onDay(S.when[n])}</p>`;
   } else {
     const L = levelDef(n), th = BB.THEMES[L.theme], st = S.st[n] || 0;
     tag = gold ? `<span class="st-tag gold">✨ Golden</span>` : '';
     body = `<p class="st-from">${n === 25 ? 'The star for the very top, won' : 'Won'} behind <b>door ${n}</b>${th ? ` · ${esc(th.name)}` : ''}${onDay(S.when[n])}</p>
       <div class="st-stars">${[1, 2, 3].map(j => `<span class="${j <= st ? 'on' : ''}">${IC.star}</span>`).join('')}<small>Best ${fmt(S.best[n] || 0)}</small></div>
-      <p class="st-when">${gold ? `It turned golden when you won all 3 stars${onDay(S.when[n + 'g'])}.` : 'Win all 3 stars at this door and it turns golden.'}</p>`;
+      ${gold ? '' : '<p class="st-when">3 stars turns it golden</p>'}`;
     go = gold ? '' : `<button class="btn primary" data-act="door" data-n="${n}">${IC.play}Play door ${n}</button>`;
   }
   hub.insertAdjacentHTML('beforeend', `<div class="story-wrap" data-act="storyx"><div class="story ${gold ? 'gold' : ''} ${isGift(n) ? 'friend' : ''}" data-act="stay" role="dialog" aria-label="${name}">
@@ -2413,8 +2404,8 @@ function closeStory(now) {
 }
 function ornFrom(n) {
   if (isGift(n)) { const g = giftD(n); return `<b>${esc(ornName(n))}</b> · from ${esc(g.f || 'a friend')}${g.m ? `<span class="cap-msg">“${esc(g.m)}”</span>` : ''}`; }
-  return isKeep(n) ? `<b>${esc(ornName(n))}</b> · ${BB.KEEP[keepD(n)].prize ? 'a prize for a collection' : 'a keepsake from a daily present'}`
-    : `<b>${esc(ornName(n))}</b> · door ${n}${ornGold(n) ? ' · <span class="gld">golden</span>' : ' · 3 stars makes it golden'}`;
+  return isKeep(n) ? `<b>${esc(ornName(n))}</b> · ${BB.KEEP[keepD(n)].prize ? 'prize' : 'keepsake'}`
+    : `<b>${esc(ornName(n))}</b> · door ${n}${ornGold(n) ? ' · <span class="gld">golden</span>' : ''}`;
 }
 // dragging: from the box onto the tree, around the tree, or off the tree back into the box.
 // A tap picks a boxed ornament up (then tap the tree to hang it); a tap on a hung one jingles it.
@@ -2685,14 +2676,12 @@ function showEditor(id, first) {
   draft.first = !!first;
   const d = draft;
   showOv(`<div class="sheet editor">${first ? '<h1 class="title small">Bauble Burst</h1>' : ''}<h2>${d.id ? 'Edit player' : first ? "Who's playing?" : 'New player'}</h2>
-    ${first ? '<p class="sub">Type your name and pick an icon. Your doors, stars and missions are saved to you.</p>' : ''}
     <div class="ed-top">${av(d, 'xl')}<label class="ed-name"><span>Your name</span><input id="pname" maxlength="16" value="${esc(d.name)}" autocomplete="off" spellcheck="false"></label>
       <button class="iconbtn" data-act="rname" aria-label="Random name" title="Random name">🎲</button></div>
     <div class="ed-pick" role="radiogroup" aria-label="Icon">${AVATARS.map(a => `<button class="avb ${a === d.ic ? 'on' : ''}" data-act="pic" data-v="${a}" role="radio" aria-checked="${a === d.ic}">${a}</button>`).join('')}</div>
     <div class="ed-col" role="radiogroup" aria-label="Colour">${AV_BG.map(c => `<button class="colb ${c === d.bg ? 'on' : ''}" data-act="pcol" data-v="${c}" style="--av:${c}" role="radio" aria-checked="${c === d.bg}" aria-label="Colour"></button>`).join('')}</div>
     <div class="row"><button class="btn primary" data-act="savep">${IC.play}${d.id ? 'Save' : "Let's play"}</button>${first ? '<button class="btn" data-act="guest">Play as guest</button>' : `<button class="btn" ${d.id ? 'data-act="tab" data-id="me"' : 'data-act="players"'}>Back</button>`}</div>
-    ${d.id ? '<button class="linkbtn danger" data-act="delp">Remove this player</button>' : ''}
-    ${first ? '<p class="hint">Just trying it out? Guest progress isn\'t saved.</p>' : ''}</div>`);
+    ${d.id ? '<button class="linkbtn danger" data-act="delp">Remove this player</button>' : ''}</div>`);
 }
 function edUpdate() {
   const big = ov.querySelector('.ed-top .av'); if (!big) return;
@@ -2732,7 +2721,7 @@ function playDoor(n) {
   $('#hand').classList.toggle('show', n === 1 && !S.st[1]); // show, don't tell: a hand drags to aim until your first shot
   if (S.head > 0) { // a head start from the daily present: Blitzy begins this door fully charged
     S.head--; G.meter = 100; persist();
-    toast('Head start!', `${HP().name} is charged and ready from your first shot`);
+    toast('Head start!', `${HP().name} is ready`);
   }
 }
 function briefTarget(kind) {
@@ -2749,8 +2738,8 @@ function flyTo(el) {
 // a door's tips teach its new idea once: after you've cleared it, the brief is just the goal
 const newTips = () => (G.n === 26 || S.st[G.n] ? [] : TIPS[G.n] || []);
 function briefHTML(kind) {
-  if (kind === 'missions') return `<h3>Missions</h3><div class="b-ms">${missionsHTML()}</div><div class="b-hint">Each one you finish earns a star bauble, saved between doors · tap to close</div>`;
-  if (kind === 'keys') return `<h3>Controls</h3><div class="b-keys"><kbd>Mouse</kbd><span>Aim, then click to shoot</span><kbd>Touch</kbd><span>Drag to aim, release to shoot</span><kbd>S</kbd><span>Swap (or tap the launcher)</span><kbd>← →</kbd><span>Aim · <kbd>Space</kbd> shoots</span><kbd>R</kbd><span>Arm your helper (${esc(HP().name)})</span><kbd>T</kbd><span>Arm a star bauble</span><kbd>Esc</kbd><span>Pause</span>${canFull ? "<kbd>F</kbd><span>Full screen</span>" : ""}</div><div class="b-hint">Tap to close</div>`;
+  if (kind === 'missions') return `<h3>Missions</h3><div class="b-ms">${missionsHTML()}</div>`;
+  if (kind === 'keys') return `<h3>Controls</h3><div class="b-keys"><kbd>Mouse</kbd><span>Aim, then click to shoot</span><kbd>Touch</kbd><span>Drag to aim, release to shoot</span><kbd>S</kbd><span>Swap (or tap the launcher)</span><kbd>← →</kbd><span>Aim · <kbd>Space</kbd> shoots</span><kbd>R</kbd><span>Arm your helper (${esc(HP().name)})</span><kbd>T</kbd><span>Arm a star bauble</span><kbd>Esc</kbd><span>Pause</span>${canFull ? "<kbd>F</kbd><span>Full screen</span>" : ""}</div>`;
   const tips = newTips().map(t => `<li>${esc(t)}</li>`).join('');
   return `${chips()}<div class="b-goal"><span class="b-ic">${goalIcon(G.L.g)}</span><div><b>${esc(goalLong())}</b><span><em>${G.L.shots}</em> baubles${G.n === 26 ? (chToday().best ? ` · today's best ${fmt(chToday().best)}` : ' · a new tree every day') : S.best[G.n] ? ` · best ${fmt(S.best[G.n])}` : ''}</span></div></div>
     ${tips ? `<ul class="b-tips">${tips}</ul>` : ''}`;
@@ -2806,7 +2795,7 @@ function showLast() {
   // one banner says it all: what you can still use, as buttons, and a way out
   rudCall.classList.remove('show'); starCall.classList.remove('show');
   $('#starPow').classList.toggle('out', star);
-  outBar.innerHTML = `<div><b>Out of baubles!</b><span>${bomb && star ? 'You can still use a power-up' : 'One more chance'}</span></div>
+  outBar.innerHTML = `<div><b>Out of baubles!</b></div>
     <div class="ob-btns">${bomb ? `<button class="btn primary" data-act="bomb">Use ${{ blitzy: 'Blitzy', sleigh: 'sleigh', elf: 'elf', goblin: 'goblin' }[G.hp]}</button>` : ''}${star ? `<button class="btn ${bomb ? '' : 'primary'}" data-act="star">Use star</button>` : ''}<button class="btn ghost" data-act="giveup">End run</button></div>`;
   outBar.classList.add('show');
   if (first) A.thunk();
@@ -2890,8 +2879,7 @@ function showLose() {
   // "Try again" is the bright button; buying more baubles is there, but quiet, so little fingers don't spend by reflex
   const keep = `<button class="btn ghost rescue ${can ? '' : 'short'}" data-act="rescue" ${can ? '' : 'aria-disabled="true"'} aria-label="5 more baubles for ${cost} coins"><span>${IC.plus}5 more baubles</span><em>${IC.coin}${cost}</em></button>`;
   showCard(`<div class="sheet">${chips()}<div class="goal-big">${goalIcon(L.g)}</div><h2>Out of baubles!</h2><p class="sub">${esc(msg)}${close ? ' So close!' : ''}</p>
-    <button class="btn primary big" data-act="restart">${IC.redo}Try again</button><div class="row lose-row">${keep}<button class="btn ghost" data-act="cal">${IC.cal}Calendar</button></div>
-    ${can ? '' : `<small class="rs-need">${fmt(cost - S.coins)} more coins for 5 more baubles</small>`}</div>`);
+    <button class="btn primary big" data-act="restart">${IC.redo}Try again</button><div class="row lose-row">${keep}<button class="btn ghost" data-act="cal">${IC.cal}Calendar</button></div></div>`);
 }
 function rescue() {
   const cost = rescueCost(), b = bcard.querySelector('.rescue');
@@ -2919,7 +2907,7 @@ function act(a, n, el) {
   switch (a) {
     case 'menu': showPause(); break;
     case 'cal': showCalendar(); break;
-    case 'door': if (!canPlay(n)) { el.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(-4deg)' }, { transform: 'rotate(4deg)' }, { transform: 'rotate(0)' }], { duration: 300 }); A.thunk(); if (n <= 25 && !dateOpen(n)) toast(`Door ${n} ${opensTxt(n)}`, n - openTo() > 1 ? 'One new door opens every day until Christmas' : 'Come back then for a brand new tree', true); } else playDoor(n); break;
+    case 'door': if (!canPlay(n)) { el.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(-4deg)' }, { transform: 'rotate(4deg)' }, { transform: 'rotate(0)' }], { duration: 300 }); A.thunk(); if (n <= 25 && !dateOpen(n)) toast(`Door ${n} ${opensTxt(n)}`, '', true); } else playDoor(n); break;
     case 'resume': if (G.inLevel) resume(); else playDoor(G.n); break;
     case 'restart': playDoor(G.n); break;
     case 'next': if (canPlay(G.n + 1)) playDoor(G.n + 1); else showCalendar(); break;
